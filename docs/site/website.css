@@ -1,0 +1,55 @@
+/* Farben und Rhythmus der Hauptseite dispatcher-ai.de für Anleitung und Handbuch.
+   Nur auf der Webseite: tools/export_guide.py hängt die Datei hinter guide.css bzw. viewer.css.
+   Werte aus DESIGN.md des Webseiten-Projekts: Nachtblau, Hellgrau und Weiß im Wechsel, ein Akzent
+   je Grund (Neon auf dunkel, Linkblau auf hell), kein Dunkelmodus (data-theme="light"). */
+:root[data-theme="light"]{
+  --night:#050d1f; --night-2:#0d1a31; --neon:#4ea8ff; --on-dark:#f5f5f7; --on-dark-2:#a3b1c6;
+  --bg:#f5f5f7; --card:#fff; --ink:#1d1d1f; --muted:#636368; --line:#d9d9de; --code-bg:#f5f5f7;
+  --brand:#0066cc; --brand-soft:#e8f1fb; --brand-solid:#0066cc; --radius:12px; --head:52px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter Variable","Segoe UI","Helvetica Neue",Arial,sans-serif;
+  letter-spacing:-.012em;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.content h1,.content h2{font-weight:700;letter-spacing:-.025em}
+
+.top{background:rgba(5,13,31,.94);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid rgba(255,255,255,.08)}
+.top :focus-visible{outline-color:var(--neon)}
+.home img{height:30px}
+.jump a,.back{color:rgba(245,245,247,.84)}
+.jump a:hover,.back:hover{color:#fff;text-decoration:none}
+.langs,.langtoggle{border-radius:980px;background:rgba(255,255,255,.12)}
+.langs a,.langtoggle button{border-radius:980px}
+.langs a[aria-current],.langtoggle button[aria-pressed="true"]{background:var(--on-dark);color:var(--night)}
+.search input{border-radius:980px}
+
+/* ── Anleitung: Abschnitte in voller Breite, Nacht → hell → weiß → hell ── */
+#rundblick,#prozess,#admin,.intro{--gut:40px;padding-left:max(var(--gut),calc((100% - 1248px)/2));padding-right:max(var(--gut),calc((100% - 1248px)/2))}
+main:has(>.intro){max-width:none;padding:0}
+main>.part{border:0;padding-top:80px;padding-bottom:88px}
+.intro{background:var(--night);color:var(--on-dark);--card:var(--night);--ink:var(--on-dark);--muted:var(--on-dark-2);
+  --line:rgba(255,255,255,.14);--brand:var(--neon)}
+.intro{padding-top:88px;padding-bottom:96px}
+.intro h1{font-size:clamp(2.25rem,4.4vw,3.75rem);line-height:1.05;letter-spacing:-.035em}
+.intro .lead{color:var(--on-dark-2)}
+.part>h2{font-size:clamp(1.75rem,3vw,2.5rem);line-height:1.1}
+#rundblick,#admin{background:#f5f5f7;--card:#f5f5f7;--bg:#e9e9ee}
+.btn{border-radius:980px;padding:0 20px}
+.btn:not(.quiet):hover{background:#0077ed;border-color:#0077ed}
+.intro .btn:not(.quiet){background:var(--neon);border-color:var(--neon);color:#04122a}
+.intro .btn:not(.quiet):hover{background:#8fcaff;border-color:#8fcaff}
+.intro .btn.quiet{border-color:rgba(245,245,247,.45);color:var(--on-dark)}
+.intro .btn.quiet:hover{border-color:var(--neon);color:var(--neon)}
+.js .stage{border-radius:14px}
+body>footer{max-width:none;border-top:1px solid var(--line);padding-left:max(40px,calc((100% - 1248px)/2));padding-right:max(40px,calc((100% - 1248px)/2));background:#f5f5f7}
+body>footer a{color:var(--ink)}
+@media (max-width:1080px){#rundblick,#prozess,#admin,.intro{--gut:28px}}
+@media (max-width:560px){
+  #rundblick,#prozess,#admin,.intro{--gut:16px}
+  main>.part{padding-top:56px;padding-bottom:64px}
+  .intro{padding-top:56px;padding-bottom:64px}
+}
+
+/* ── Handbuch ── */
+.side{background:#f5f5f7}
+.content kbd{font-family:inherit}
+@media print{.intro{background:none;color:#1d1d1f;--ink:#1d1d1f;--muted:#636368}}

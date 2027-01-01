@@ -1,8 +1,442 @@
 # Changelog (selection)
 
-*Only the main changes, keywords only. The full history is kept by the vendor.*
+*Only the main changes, keywords only. Versions before 3.0 were not published as source code.*
 
 ---
+
+## 3.0
+
+### Added
+- Open source under the AGPL-3.0-or-later, source code on GitHub
+- Update from 2.x without special steps
+
+## 2.239
+
+### Changed
+- Outlook add-in: one installation file for Mac, Windows and web
+- Customer detection in text also without the legal form
+
+## 2.238
+
+### Changed
+- Group columns: team or location directly in the menu
+
+## 2.237
+
+### Changed
+- Project settings without the note
+
+## 2.236
+
+### Changed
+- License AGPL-3.0-or-later
+- Link to the source code in the app
+- Project page tidied up
+- Integration docs neutral
+- Individual bookings per task in the project times
+
+## 2.235
+
+### Changed
+- Project template worded more generally, more examples
+
+## 2.234
+
+### Changed
+- Descriptions neutral for project and service teams
+
+## 2.233
+
+### Changed
+- License terms updated, now also in German
+- List of third-party components with licenses
+
+### Fixed
+- Ko-fi icon without a request to an external server
+
+## 2.232
+
+### Changed
+- Configurable planning period for the workload
+- AI settings split into three clear cards
+
+### Fixed
+- Weekly briefing calculates capacity like the board
+
+## 2.231
+
+### Changed
+- Admin: overview of all time tracking months with status, lock directly in the row
+
+### Fixed
+- Weekly briefing shows up right after it is created
+
+## 2.230
+
+### New
+- "How it works" guide: quick tour, 14 steps, section for admins
+- Greeting line for new accounts
+
+### Fixed
+- Locking months now takes effect immediately (please check locked months)
+- Project plan: header row with many participants
+
+## 2.229
+
+### Changed
+- Leaner task dialog: rarely needed details folded away
+- Time tracking in the header, calendar and delete in the ⋯ menu
+
+### Fixed
+- New task: outdated link to the project page
+- Dark mode: secondary buttons easier to read
+
+## 2.228
+
+### Fixed
+- Archive and project times: uniform fields
+- Texts: correct singular
+
+## 2.227
+
+### Fixed
+- English interface: number format and activity log
+- Admin: *Save* always on the right
+
+## 2.226
+
+### Changed
+- Manual: new screenshots of the forms and the admin area
+- Import tasks: uniform fields
+
+## 2.225
+
+### Changed
+- Uniform forms: field height, border, labels, spacing
+- *Save* and *Cancel* in the same place everywhere
+- Better readability and accessibility
+
+### Fixed
+- Date fields in the time report and in dark mode
+
+
+## 2.224
+
+### Fixed
+- Contact of a task is kept when saving
+- Improvements to the release by location
+
+
+## 2.223
+
+### Added
+- Release customers and addresses for all or only certain locations
+- User right *See customers*: all, own or selected locations
+
+### Changed
+- Locations with existing releases cannot be deleted
+
+
+## 2.222
+
+### Changed
+- Time tracking: at most 24 hours per person and day
+- Project budget follows visibility
+- Configuration import names invalid values
+
+### Fixed
+- Translations in the import, customer search and keyboard shortcuts
+- Security hardening
+
+
+## 2.221
+
+### Changed
+- Colleagues only see the period of an absence, not type and note
+- Excel import names skipped rows with the reason
+- A new password switches off the calendar subscription address
+
+### Fixed
+- Security hardening
+
+## 2.220
+
+### Added
+- Automatic weekly briefing at the start of the day, set per user
+- Briefing for project leads with the status of their active projects
+- Bell asks when briefings stay unused
+
+### Changed
+- Weekly briefing is created in the background, the bell reports when ready
+- Creation time on every briefing
+
+## 2.219
+
+### Changed
+- Turn column grouping on and off in the ☰ menu
+- Step-by-step Gmail setup in the admin area
+- Clearer assignment rights
+- New screenshots in the manual
+
+## 2.218
+
+### Fixed
+- Clear error message for a wrong mail password
+- Cancel creating a user or employee
+
+## 2.217
+
+### Changed
+- Online help redesigned, with search across all manuals
+
+## 2.216
+
+### Added
+- Email also via Gmail and SMTP
+
+## 2.215
+
+### Changed
+- Budget clarifications and overbookings in the bell
+- Budget dialog rebuilt
+
+## 2.214
+
+### Added
+- Take over or link calendar series as recurring tasks
+
+## 2.213
+
+### Added
+- Budget of recurring tasks follows the project end date
+- Fixed quota with a warning
+
+## 2.212
+
+### Added
+- Recurring tasks (regular meetings) with fixed appointments
+- Change single appointments and book them directly
+
+## 2.211
+
+### Added
+- Appointments in planning, optionally from the planning buffer first
+- Link appointments to tasks or take them over as tasks
+
+## 2.210
+
+### Added
+- Connect your own calendar: Google by link, Microsoft 365 by sign-in
+
+## 2.209
+
+### Added
+- Show personal Microsoft 365 calendars, controlled by the admin
+
+### Fixed
+- Instructions for sending email: right to send for the sender mailbox only
+
+## 2.208
+
+### Security
+- Two-factor sign-in with authenticator app (optional), app passwords
+- Invitation link and “forgot password” by email via Microsoft 365
+
+## 2.207
+
+### Security
+- Origin check against forged requests (CSRF)
+- HSTS for https-only operation; production compose with secure session cookie by default
+
+---
+
+## 2.206
+
+### Security
+- Content Security Policy enforced: no more inline scripts or handlers
+
+### Fixed
+- Portfolio view available again, switching views without errors
+
+---
+
+## 2.205
+
+### Changed
+- Same log, notifications and planning on every create and change path
+- Assignment notification now also for Outlook and Excel import
+
+---
+
+## 2.204
+
+### Internal
+- Linting (ruff, error rules only) in CI
+
+---
+
+## 2.203
+
+### New
+- Admin notice while no backup is kept off-site
+- Guide: what makes a complete backup
+
+---
+
+## 2.202
+
+### Fixed
+- Ticket numbers from external systems unique in the database (no double import)
+- Admin notice for existing duplicates
+
+---
+
+## 2.201
+
+### Security
+- Sage example script uses SQL parameters instead of inserted values
+- Board status written back only via a fixed mapping
+
+---
+
+## 2.200
+
+### Changed
+- Grouping only in the filter dialog
+- Absence has one main entry (☰), the admin area links there
+- Consistent name: Import tasks (Excel/CSV)
+
+---
+
+## 2.199
+
+### Changed
+- Admin area ordered by task: planning & budget, integrations, operations
+- New areas Budget & time and Projects & tasks
+- Clearer labels, old addresses redirect
+
+---
+
+## 2.198
+
+### Changed
+- Capacity and workload use the remaining effort from the day planning
+- Booked time lowers the plan right away
+- Unworked days are planned again automatically
+
+---
+
+## 2.197
+
+### Changed
+- Consistent terms: project lead, portfolio, target date, waiting for feedback
+- Help also finds the old terms
+
+---
+
+## 2.196
+
+### New
+- Time report by project, client, employee, activity type with Excel
+- Locked months in time tracking
+
+---
+
+## 2.195
+
+### New
+- Budget clarification: transfer, change request, warranty
+- Hours in clarification on project page, portfolio, target/actual
+- Ad-hoc tasks, bookable right away
+
+### Changed
+- Tasks without a project always bookable
+
+---
+
+## 2.194
+
+### New
+- Remaining effort per task, correctable
+- Forecast in dialog, project page, target/actual, portfolio and exports
+
+### Changed
+- Progress = actual ÷ forecast (no 90 % cap)
+
+---
+
+## 2.193
+
+### New
+- Project page with overview, plan, tasks, times, settings
+- Project page reachable from tile, task dialog, portfolio and master data
+
+### Changed
+- Project plan and target/actual merged into the project page
+
+---
+
+## 2.192
+
+### New
+- Maintainable activity types, "counts against budget" per type
+- Custom absence types
+- Configurable hours per person-day
+- Own number range recognized in e-mails
+
+---
+
+## 2.191
+
+### Changed
+- Neutral defaults for new installations
+
+---
+
+## 2.190
+
+### New
+- Project templates (IT rollout, General, Empty)
+- Traffic light without go-live, including budget
+
+---
+
+## 2.189
+
+### New
+- Internal clients (departments)
+- Tasks linked to customer and project by IDs
+
+---
+
+## 2.188
+
+### New
+- Project status with pausing
+- Closing asks about open tasks
+
+---
+
+## 2.187
+
+### Fixed
+- Renaming a project takes tasks along
+- Budget check counts subtasks
+- Effort from interfaces unrounded
+- Project budget on manual release
+- Public holidays in baseline deviation
+
+---
+
+## 2.186
+
+### New
+- Import order: e-mails and quotation as a checked task list
+- Budget releases and project budget
+- “Change request” marker
+- Linked tasks in a fixed order, successors move along
+- Task history, new bell notices, date range filter in target/actual
+- MCP server: 9 new tools
 
 ## 2.185
 

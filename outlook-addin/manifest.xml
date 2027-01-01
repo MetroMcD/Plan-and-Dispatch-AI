@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Vorlage: Adresse (dispatcher.example.com) und Version setzt outlook.addin_manifest() je Installation. -->
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+           xsi:type="MailApp">
+  <Id>8b230f68-ddb1-42f8-9d96-f85f70433117</Id>
+  <Version>0.0.0</Version>
+  <ProviderName>René Münz</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="Plan and Dispatch"/>
+  <Description DefaultValue="Turn the open email into a task in Plan and Dispatch AI — for yourself or into the inbox. Replies can be attached to an existing task as a comment.">
+    <Override Locale="de-DE" Value="Macht aus der geöffneten E-Mail eine Aufgabe in Plan and Dispatch AI — für dich oder in den Eingang. Antworten lassen sich als Kommentar an eine Aufgabe anhängen."/>
+  </Description>
+  <IconUrl DefaultValue="https://dispatcher.example.com/outlook-addin/assets/icon-64.png"/>
+  <HighResolutionIconUrl DefaultValue="https://dispatcher.example.com/outlook-addin/assets/icon-128.png"/>
+  <SupportUrl DefaultValue="https://dispatcher-ai.de"/>
+  <AppDomains>
+    <AppDomain>https://dispatcher.example.com</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Mailbox"/>
+  </Hosts>
+  <Requirements>
+    <Sets>
+      <Set Name="Mailbox" MinVersion="1.8"/>
+    </Sets>
+  </Requirements>
+  <FormSettings>
+    <Form xsi:type="ItemRead">
+      <DesktopSettings>
+        <SourceLocation DefaultValue="https://dispatcher.example.com/outlook-addin/taskpane.html"/>
+        <RequestedHeight>450</RequestedHeight>
+      </DesktopSettings>
+    </Form>
+  </FormSettings>
+  <Permissions>ReadWriteItem</Permissions>
+  <Rule xsi:type="ItemIs" ItemType="Message" FormType="Read"/>
+  <DisableEntityHighlighting>true</DisableEntityHighlighting>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Requirements>
+      <bt:Sets DefaultMinVersion="1.8">
+        <bt:Set Name="Mailbox"/>
+      </bt:Sets>
+    </Requirements>
+    <Hosts>
+      <Host xsi:type="MailHost">
+        <DesktopFormFactor>
+          <ExtensionPoint xsi:type="MessageReadCommandSurface">
+            <OfficeTab id="TabDefault">
+              <Group id="pndGruppe">
+                <Label resid="gruppe"/>
+                <Control xsi:type="Button" id="pndAufgabeAnlegen">
+                  <Label resid="knopf"/>
+                  <Supertip>
+                    <Title resid="knopf"/>
+                    <Description resid="knopfHilfe"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="icon16"/>
+                    <bt:Image size="32" resid="icon32"/>
+                    <bt:Image size="80" resid="icon80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <SourceLocation resid="aufgabenbereich"/>
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="icon16" DefaultValue="https://dispatcher.example.com/outlook-addin/assets/icon-16.png"/>
+        <bt:Image id="icon32" DefaultValue="https://dispatcher.example.com/outlook-addin/assets/icon-32.png"/>
+        <bt:Image id="icon80" DefaultValue="https://dispatcher.example.com/outlook-addin/assets/icon-80.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="aufgabenbereich" DefaultValue="https://dispatcher.example.com/outlook-addin/taskpane.html"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="gruppe" DefaultValue="Plan and Dispatch"/>
+        <bt:String id="knopf" DefaultValue="Create task">
+          <bt:Override Locale="de-DE" Value="Aufgabe anlegen"/>
+        </bt:String>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="knopfHilfe" DefaultValue="Take this email into Plan and Dispatch AI as a task — for me or into the inbox.">
+          <bt:Override Locale="de-DE" Value="Diese E-Mail als Aufgabe in Plan and Dispatch AI übernehmen — für mich oder in den Eingang."/>
+        </bt:String>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<!-- Copyright (C) 2026 René Münz
+     SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Anmelden – Plan and Dispatch AI</title>
+  <link rel="icon" type="image/png" href="/static/favicon.png">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f3f2f1;
+      color: #201f1e;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .login-box {
+      background: #fff;
+      border: 1px solid #e1dfdd;
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(0,0,0,.10);
+      padding: 36px 32px;
+      width: 100%;
+      max-width: 360px;
+    }
+    .login-brand {
+      display: flex;
+      margin-bottom: 26px;
+    }
+    /* Schriftzug steckt im Bild (helle/dunkle Fassung je nach Farbschema,
+       siehe <picture> unten) — .login-brand h1 hat deshalb keinen eigenen
+       Text mehr. Höhe größer als im App-Menübalken (36px): dort ein Element
+       unter vielen in einer 48px-Zeile, hier der alleinige Blickfang oben
+       auf der Karte. */
+    .brand-logo { height: 46px; width: auto; display: block; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #605e5c; margin: 14px 0 4px; }
+    input {
+      width: 100%;
+      padding: 9px 11px;
+      font-size: 14px;
+      border: 1px solid #c8c6c4;
+      border-radius: 6px;
+      outline: none;
+    }
+    input:focus { border-color: #0078d4; box-shadow: 0 0 0 1px #0078d4; }
+    button {
+      width: 100%;
+      margin-top: 22px;
+      padding: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+      background: #0078d4;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:hover { background: #106ebe; }
+    button:disabled { background: #c8c6c4; cursor: default; }
+    .hint { font-size: 12px; color: #605e5c; margin-top: 4px; }
+    label.check { display: flex; gap: 8px; align-items: center; font-weight: 400; margin-top: 12px; }
+    label.check input { width: auto; }
+    button.link { background: none; color: #0078d4; font-weight: 400; font-size: 13px; margin-top: 12px; padding: 4px; }
+    button.link:hover { background: none; text-decoration: underline; }
+    .error {
+      display: none;
+      margin-top: 14px;
+      padding: 9px 11px;
+      font-size: 13px;
+      color: #a4262c;
+      background: #fde7e9;
+      border-radius: 6px;
+    }
+    .error.show { display: block; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #1b1a19; color: #f3f2f1; }
+      .login-box { background: #252423; border-color: #3b3a39; }
+      label, .hint { color: #a19f9d; }
+      button.link { color: #6cb8f6; }
+      input { background: #323130; border-color: #3b3a39; color: #f3f2f1; }
+    }
+  </style>
+</head>
+<body>
+  <form class="login-box" id="login-form">
+    <h1 class="login-brand">
+      <picture>
+        <source srcset="/static/PundD_Logo_helle_schrift.png" media="(prefers-color-scheme: dark)">
+        <img src="/static/PundD_Logo_dunkle_schrift.png" alt="Plan and Dispatch AI" class="brand-logo">
+      </picture>
+    </h1>
+    <label for="username" data-i18n="login.username">Benutzername</label>
+    <input id="username" type="text" autocomplete="username" autofocus required>
+    <label for="password" data-i18n="login.password">Passwort</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <div id="otp-fields" hidden>
+      <label for="otp" data-i18n="login.otp">Code aus der Authenticator-App</label>
+      <input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" spellcheck="false">
+      <p class="hint" data-i18n="login.otp_hint">Ohne Telefon: einen Wiederherstellungscode eingeben.</p>
+      <label class="check"><input id="remember" type="checkbox"> <span data-i18n="login.remember">Dieses Gerät 30 Tage merken</span></label>
+    </div>
+    <div class="error" id="login-error"></div>
+    <button type="submit" id="login-btn" data-i18n="login.submit">Anmelden</button>
+    <button type="button" class="link" id="forgot-btn" data-i18n="login.forgot" hidden>Passwort vergessen?</button>
+    <p class="hint" id="forgot-info" role="status"></p>
+  </form>
+
+  <script src="/static/i18n.js"></script>
+  <script src="/static/login-lang.js"></script>
+  <script src="/static/login.js"></script>
+</body>
+</html>

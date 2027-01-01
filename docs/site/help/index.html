@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hilfe · Plan and Dispatch AI</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+<a class="skip" id="skip" href="#content"></a>
+<header class="top">
+  <button class="burger" id="burger" type="button" aria-controls="side" aria-expanded="false"></button>
+  <a class="home" id="home" href="#index"><img src="logo.png" alt="Plan and Dispatch AI" height="36"><span id="h-sub"></span></a>
+  <div class="search" id="search" role="search">
+    <input type="search" id="q" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" autocomplete="off" spellcheck="false">
+    <kbd class="slash" aria-hidden="true">/</kbd>
+    <div class="hits" id="hits" role="listbox" hidden></div>
+  </div>
+  <a class="back" id="app-link" href="https://dispatcher-ai.de"></a>
+  <div class="langtoggle" role="group" aria-label="Sprache / Language">
+    <button type="button" data-lang="de" lang="de" title="Deutsch">DE</button>
+    <button type="button" data-lang="en" lang="en" title="English">EN</button>
+  </div>
+</header>
+<div class="scrim" id="scrim"></div>
+<div class="layout">
+  <nav class="side" id="side"></nav>
+  <main class="content" id="content" tabindex="-1"></main>
+</div>
+<button class="backtop" id="backtop" type="button" hidden></button>
+<dialog class="zoom" id="zoom"></dialog>
+<p class="sr" id="status" role="status"></p>
+
+<script src="viewer.js"></script>
+<script src="assistant.js"></script>
+</body>
+</html>

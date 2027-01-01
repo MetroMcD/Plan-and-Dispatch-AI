@@ -1,5 +1,5 @@
-# Diese Datei zieht das fertige Image aus der Registry und baut NICHT
-# aus dem Quellcode. Erzeugt aus dem Entwicklungsrepository.
+# Zieht das fertige Image aus der Registry. Aus dem Quellcode bauen: siehe README.md,
+# "Build from source".
 # Plan & Dispatch — Produktiv-Setup (drei Services: App, Backup, TLS-Proxy).
 # Konfiguration über .env (Vorlage: .env.example). Ohne .env gelten die
 # Standardwerte unten (${VAR:-default}).
@@ -22,6 +22,8 @@ services:
       - TRUSTED_PROXIES=${TRUSTED_PROXIES:-}
       - TRUSTED_HOSTS=${TRUSTED_HOSTS:-}
       - MAX_REQUEST_MB=${MAX_REQUEST_MB:-16}
+      # nur bei geänderten Fassungen: Adresse des eigenen Quellcodes (AGPL § 13)
+      - SOURCE_CODE_URL=${SOURCE_CODE_URL:-}
       # Auch die App legt Sicherungen an (Admin → Datenbank) und räumt dabei auf —
       # sie braucht dieselbe Aufbewahrungsregel wie der backup-Service
       - BACKUP_KEEP_DAYS=${BACKUP_KEEP_DAYS:-14}

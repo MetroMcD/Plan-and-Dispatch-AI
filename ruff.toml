@@ -1,0 +1,19 @@
+# Linting (Issue #5): nur echte Fehler, kein Stil. Bewusst kleine Regelmenge —
+# keine Großumstellung; neue Regeln nur mit Begründung ergänzen.
+target-version = "py39"
+extend-exclude = ["DEV_TEMP", "outlook-addin", "release", "docs"]
+
+[lint]
+select = [
+    "E9",    # Syntax-/Einlesefehler
+    "F63",   # falsche Vergleiche (z. B. `is` mit Literal)
+    "F7",    # Anweisung am falschen Ort (break/return außerhalb …)
+    "F82",   # undefinierte Namen
+    "F811",  # Neudefinition ohne Nutzung (überschriebene Funktion)
+    "F502", "F503", "F504", "F505", "F506", "F507", "F508", "F509",  # %-Format falsch
+    "F521", "F522", "F523", "F524", "F525",                          # .format() falsch
+    "F601", "F602",  # doppelte Schlüssel im dict-Literal
+    "F631",  # assert auf Tupel (immer wahr)
+    "F701", "F702", "F704", "F706", "F707",
+    "PLE",   # Pylint-Fehlerklasse
+]

@@ -1,0 +1,73 @@
+# Build-Kontext: nur was zur Laufzeit gebraucht wird.
+#
+# WICHTIG zur Muster-Semantik: Ein einzelner * überschreitet KEINE
+# Verzeichnisgrenze. "*.md" erfasst also ausschließlich Markdown auf oberster
+# Ebene — verschachtelte Dateien wie outlook-addin/README.md brauchen einen
+# eigenen Eintrag. (Genau das war der Grund, warum die Add-in-Readme mit dem
+# internen Build-Weg und dem Namen des privaten Repos im Image landete.)
+
+# ── Entwicklung & Werkzeuge ──────────────────────────────────────────────────
+__pycache__/
+*.pyc
+venv/
+build/
+dist/
+tools/
+tests/
+.git/
+.github/
+.claude/
+.vscode/
+.idea/
+
+# ── Lokale Daten, Zustand, Geheimnisse ───────────────────────────────────────
+data/
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+!.env.example
+
+# ── Nicht ausgelieferte Bestandteile ─────────────────────────────────────────
+grafics/
+IMPORT/
+erp-sync/
+Dispatcher.iconset/
+Dispatcher.icns
+Dispatcher.spec
+Dispatcher.command
+dispatcher.py
+outlook-addin/README.md
+docs/PLAN-and-DISPATCH-Spec-Sheet.pdf
+docs/screenshots/
+docs/dev/
+# Quellen der Anleitung; ausgeliefert werden die fertigen Seiten, img/ und text(.en).md
+docs/site/guide/shots/
+docs/site/guide/content.md
+docs/site/guide/content.en.md
+
+# ── Betriebssystem-Beiwerk ───────────────────────────────────────────────────
+.DS_Store
+**/.DS_Store
+Thumbs.db
+
+# ── Markdown: grundsätzlich draußen, mit Ausnahmen ───────────────────────────
+# Ausgeliefert werden nur die Dokumente, die die App selbst rendert oder die
+# rechtlich ins Image gehören.
+*.md
+!API_INGEST.md
+!API_INGEST.en.md
+!MCP.md
+!MCP.en.md
+!OUTLOOK_API.md
+!OUTLOOK_API.en.md
+!Impressum.md
+!LICENSE-AND-NOTICES.md
+!LICENSE-AND-NOTICES.de.md
+!THIRD-PARTY-NOTICES.md
+# Wissensquelle des Hilfe-Assistenten (helpkb.EXTRA_DOCS): Installation/Update
+!INSTALL.md
+!INSTALL.en.md
+# Handbuch der In-App-Hilfe (deckt auch *.en.md ab); README-DEPLOY.md bleibt außen vor
+!docs/site/help/*.md

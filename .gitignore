@@ -1,0 +1,41 @@
+# Database
+data/dispatcher.db
+
+# Python
+__pycache__/
+*.pyc
+venv/
+
+# Build artefacts
+build/
+dist/
+*.spec
+
+# macOS
+.DS_Store
+
+# Secrets / env
+.env
+
+# Runtime state
+data/*.txt
+
+# Customer import data (keep only the template)
+IMPORT/*
+!IMPORT/Musterimport.csv
+
+# Claude Code internal settings — Skills und die geteilte Hook-Config sind
+# Prozessdokumentation und gehören ins Repository; die lokalen Einstellungen nicht.
+.claude/*
+!.claude/skills/
+!.claude/settings.json
+
+# impeccable: Projekt-Konfiguration geteilt, Scratch-/Review-Artefakte nicht
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/questions/
+.impeccable/config.local.json
+
+# Lokale Ablage für ausgemusterte/vorläufige Dateien (Aufräumen mit Sicherungskopie
+# statt Löschen) — bewusst nicht im Repo
+DEV_TEMP/

@@ -1,0 +1,198 @@
+/* Copyright (C) 2026 René Münz
+   SPDX-License-Identifier: AGPL-3.0-or-later */
+/* helpbot.css — Hilfe-Assistent (Board, Admin, Online-Hilfe). Nutzt nur Tokens, die alle Seiten
+   kennen (--surface, --border, --text, --muted, --btn-accent, --btn-accent-fg, --focus-ring), damit
+   Hell/Dunkel ohne eigene Regeln mitläuft. Unten links, weil unten rechts die Meldungen liegen.
+
+   Farbe als TEXT: --btn-accent ist eine Flächenfarbe (Knöpfe, in beiden Modi gleich, frei wählbar
+   über Admin → Erscheinungsbild). Als Linkfarbe auf --surface reicht sie im Dunkelmodus nicht
+   (#0078d4 auf #2c2c2e = 3,1:1). Deshalb --hb-link: aus dem Akzent abgeleitet, hell abgedunkelt,
+   dunkel aufgehellt — bleibt bei jeder Firmenfarbe lesbar. Eine Seite mit eigener Palette (die
+   Online-Hilfe) setzt --hb-link-page. */
+.helpbot-panel, .helpbot-btn {
+  --hb-link: var(--hb-link-page, color-mix(in srgb, var(--btn-accent, #0078d4) 85%, #000));
+  --hb-ring: var(--focus-ring, var(--btn-accent, #0078d4));
+}
+body.dark .helpbot-panel {
+  --hb-link: var(--hb-link-page, color-mix(in srgb, var(--btn-accent, #0078d4) 50%, #fff));
+}
+
+.helpbot-btn {
+  position: fixed; left: 16px; bottom: 16px; z-index: 3500;
+  width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center; padding: 0;
+  border: 1px solid var(--border, #e1dfdd);
+  background: var(--btn-accent, #0078d4); color: var(--btn-accent-fg, #fff);
+  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.25);
+}
+.helpbot-btn svg { display: block; }
+.helpbot-btn:hover { filter: brightness(1.08); }
+
+.helpbot-panel {
+  position: fixed; left: 16px; bottom: 64px; z-index: 3500;
+  width: var(--hb-w); max-height: min(560px, calc(100dvh - 96px));
+  display: flex; flex-direction: column; gap: 8px; padding: 12px;
+  background: var(--surface, #fff); color: var(--text, #201f1e);
+  border: 1px solid var(--border, #e1dfdd); border-radius: var(--radius, 6px);
+  box-shadow: 0 6px 24px rgba(0,0,0,.28); font-size: 13px;
+}
+.helpbot-panel.hidden { display: none; }
+
+/* Breite als Variable am body: der Dialog-Hintergrund rückt im Seitenmodus um genau so viel ein */
+body { --hb-w: min(380px, calc(100vw - 32px)); }
+body.hb-wide { --hb-w: min(640px, calc(100vw - 32px)); }
+body.hb-wide .helpbot-panel { max-height: min(80dvh, calc(100dvh - 96px)); }
+/* Fließtext auch in der großen Ansicht auf Lesebreite; Tabellen nutzen die volle Breite */
+.helpbot-answer p, .helpbot-answer li, .helpbot-hit p, .helpbot-note { max-width: 62ch; }   /* ch = Breite der 0; ≈ 72 echte Zeichen */
+
+/* Seitenmodus (Dialog offen): Panel rechts in voller Höhe, der Dialog macht Platz */
+body.hb-side .helpbot-panel { left: auto; right: 16px; top: 16px; bottom: 16px; max-height: none; }
+body.hb-side-push .modal-backdrop, body.hb-side-push .vis-backdrop,
+body.hb-side-push #email-overlay, body.hb-side-push #bulk-email-overlay {
+  padding-right: calc(var(--hb-w) + 32px);
+}
+body.hb-side .toast-region { right: calc(var(--hb-w) + 32px); }
+
+/* Hilfe-Knopf im Dialogkopf (von helpbot.js eingehängt) — gleiche Optik wie das Schließen-✕ */
+.modal-help {
+  width: 28px; height: 28px; display: inline-grid; place-items: center; flex-shrink: 0; padding: 0;
+  border: 0; border-radius: 4px; background: none; color: var(--muted, #605e5c); cursor: pointer;
+}
+.modal-help:hover { background: color-mix(in srgb, var(--text, #201f1e) 7%, transparent); color: var(--text, #201f1e); }
+.modal-help:focus-visible { outline: 2px solid var(--focus-ring, var(--btn-accent, #0078d4)); outline-offset: 2px; }
+
+/* Breiten-Knopf im Panelkopf */
+.helpbot-wide-btn {
+  width: 28px; height: 28px; display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: 4px; background: none; color: var(--muted, #605e5c); cursor: pointer;
+}
+.helpbot-wide-btn:hover { background: color-mix(in srgb, var(--text, #201f1e) 7%, transparent); color: var(--text, #201f1e); }
+.helpbot-wide-btn[aria-pressed="true"] { color: var(--text, #201f1e); background: color-mix(in srgb, var(--text, #201f1e) 7%, transparent); }
+
+/* Themenliste: Admin-Themen für Nicht-Admins unter eigenem Kopf am Ende */
+.helpbot-topic-super {
+  margin: 14px 0 0; padding-top: 10px; border-top: 1px solid var(--border, #e1dfdd);
+  font-size: 12px; font-weight: 700; color: var(--text, #201f1e);
+}
+.helpbot-rate.is-confirm { flex-direction: column; align-items: flex-start; }
+.helpbot-rate.is-confirm .helpbot-note { margin: 0; }
+.helpbot-head { display: flex; align-items: center; gap: 6px; }
+.helpbot-head strong { margin-right: auto; font-size: 14px; }
+.helpbot-close {
+  width: 28px; height: 28px; display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: 4px; background: none; color: var(--muted, #605e5c);
+  font-size: 18px; line-height: 1; cursor: pointer;
+}
+.helpbot-close:hover { background: color-mix(in srgb, var(--text, #201f1e) 7%, transparent); color: var(--text, #201f1e); }
+.helpbot-ctx { min-height: 24px; display: flex; align-items: center; }
+.helpbot-ver, .helpbot-sources span { color: var(--muted, #605e5c); font-size: 12px; }
+
+.helpbot-form { display: flex; gap: 6px; }
+.helpbot-form input, .helpbot-filter {
+  flex: 1; min-width: 0; min-height: 32px; box-sizing: border-box; padding: 6px 8px; font: inherit;
+  background: var(--surface, #fff); color: var(--text, #201f1e);
+  border: 1px solid var(--border, #e1dfdd); border-radius: 4px;
+}
+.helpbot-form input::placeholder, .helpbot-filter::placeholder { color: var(--muted, #605e5c); opacity: 1; }
+.helpbot-filter { width: 100%; margin: 0 0 6px; }
+.helpbot-send {
+  min-height: 32px; padding: 6px 12px; border: 0; border-radius: 4px; cursor: pointer; font: inherit; font-weight: 600;
+  background: var(--btn-accent, #0078d4); color: var(--btn-accent-fg, #fff);
+}
+.helpbot-send:disabled { opacity: .6; cursor: default; }
+
+/* Ausgabe: „Zurück“ bleibt beim Scrollen oben stehen */
+.helpbot-out { overflow-y: auto; line-height: 1.45; position: relative; }
+.helpbot-out[aria-busy="true"] { color: var(--muted, #605e5c); }
+.helpbot-backbar { position: sticky; top: 0; z-index: 1; padding: 0 0 8px; background: var(--surface, #fff); }
+.helpbot-answer p, .helpbot-answer ul, .helpbot-answer ol { margin: 0 0 6px; }
+.helpbot-answer ul, .helpbot-answer ol { padding-left: 18px; }
+.helpbot-q-echo { margin: 0 0 6px; font-weight: 600; }
+.helpbot-note { margin: 2px 0 0; color: var(--muted, #605e5c); }
+.helpbot-hit { border-top: 1px solid var(--border, #e1dfdd); padding: 6px 0; }
+.helpbot-hit p { margin: 2px 0 0; color: var(--muted, #605e5c); white-space: pre-line; }   /* je Zeile ein Absatz */
+.helpbot-limit { margin: 0 0 8px; padding: 6px 8px; border-radius: 4px; border: 1px solid var(--border, #e1dfdd); }
+.helpbot-error { margin: 0 0 8px; }
+.helpbot-error-btn { margin-top: 6px; }
+
+/* Knöpfe in Textoptik (Quellen, Treffer, Kontext, Themen): Ziel ≥ 24 px hoch */
+.helpbot-ctx-btn, .helpbot-src, .helpbot-hit-title, .helpbot-topic {
+  border: 0; background: none; font: inherit; text-align: left; cursor: pointer; color: inherit;
+}
+.helpbot-ctx-btn {
+  min-height: 24px; padding: 2px 6px; margin-left: -6px; border-radius: 4px;
+  display: inline-flex; align-items: center; gap: 4px;
+  color: var(--muted, #605e5c); font-size: 12px;
+}
+.helpbot-ctx-btn::after { content: '→'; color: var(--hb-link); }
+.helpbot-ctx-btn:hover { color: var(--text, #201f1e); background: color-mix(in srgb, var(--text, #201f1e) 6%, transparent); }
+.helpbot-sources { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 8px; align-items: center; }
+.helpbot-src {
+  min-height: 24px; padding: 0; display: inline-flex; align-items: center;
+  color: var(--hb-link); text-decoration: underline; text-underline-offset: 2px;
+}
+.helpbot-hit-title { min-height: 24px; padding: 0; font-weight: 700; color: var(--hb-link); }
+.helpbot-sources a, .helpbot-xref, .helpbot-manual { color: var(--hb-link); text-underline-offset: 2px; }
+.helpbot-manual { display: inline-flex; align-items: center; min-height: 24px; margin-top: 8px; }
+.helpbot-sources .helpbot-manual { margin-top: 0; }   /* in der Linkzeile auf einer Linie mit „Tastenkürzel & Legende" */
+
+.helpbot-examples { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.helpbot-example, .helpbot-topics-btn, .helpbot-back, .helpbot-rate-btn {
+  min-height: 28px; padding: 4px 10px; font: inherit; cursor: pointer; border-radius: 4px;
+  background: var(--surface, #fff); color: var(--text, #201f1e); border: 1px solid var(--border, #e1dfdd);
+}
+.helpbot-example { text-align: left; }
+.helpbot-topics-btn, .helpbot-back, .helpbot-rate-btn { font-size: 12px; }
+.helpbot-example:hover, .helpbot-topics-btn:hover, .helpbot-back:hover, .helpbot-rate-btn:hover:not(:disabled) {
+  border-color: var(--hb-ring);
+}
+.helpbot-rate { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--muted, #605e5c); font-size: 12px; }
+.helpbot-rate-btn:disabled { opacity: .5; cursor: default; }
+.helpbot-sources em { color: var(--muted, #605e5c); }
+
+/* Themenliste */
+.helpbot-topics { display: flex; flex-direction: column; gap: 1px; margin: 4px 0 8px; }
+.helpbot-topic-group {
+  margin: 10px 0 2px; font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase;
+  color: var(--muted, #605e5c);
+}
+.helpbot-topic { display: flex; flex-direction: column; justify-content: center; min-height: 28px; padding: 3px 6px; border-radius: 4px; }
+.helpbot-topic.is-sub { padding-left: 18px; }
+.helpbot-topic:hover { background: color-mix(in srgb, var(--text, #201f1e) 6%, transparent); }
+.helpbot-topic small { color: var(--muted, #605e5c); font-size: 12px; }
+
+/* Abschnitt: klare Stufen Titel 16 › h2 14 › h3 13 fett › Fließtext 13 */
+.helpbot-sec-doc { color: var(--muted, #605e5c); font-size: 12px; }
+.helpbot-sec-title { margin: 2px 0 8px; font-size: 16px; line-height: 1.3; }
+.helpbot-section h1, .helpbot-section h2 { font-size: 14px; margin: 14px 0 4px; }
+.helpbot-section h3, .helpbot-section h4 { font-size: 13px; margin: 12px 0 4px; }
+.helpbot-section table { display: block; overflow-x: auto; max-width: 100%; border-collapse: collapse; margin: 4px 0 8px; font-size: 12px; }
+.helpbot-section th, .helpbot-section td { border: 1px solid var(--border, #e1dfdd); padding: 5px 8px; text-align: left; vertical-align: top; }
+.helpbot-section code { font-size: 12px; }
+
+/* Treffer: Fläche + feiner Rahmen, Text bleibt in Textfarbe (Kontrast unverändert) */
+.helpbot-match {
+  background: color-mix(in srgb, var(--hb-ring) 9%, transparent); border-radius: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hb-ring) 45%, transparent);
+}
+/* Absatz/Listenpunkt: Innenabstand, Text bleibt bündig (Tabellenzeilen haben ihn über die Zellen) */
+p.helpbot-match, li.helpbot-match { padding: 4px 8px; margin-left: -8px; margin-right: -8px; }
+
+/* Fokus: jedes Bedienelement im Panel */
+.helpbot-btn:focus-visible, .helpbot-send:focus-visible, .helpbot-close:focus-visible, .helpbot-wide-btn:focus-visible,
+.helpbot-form input:focus-visible, .helpbot-filter:focus-visible, .helpbot-example:focus-visible,
+.helpbot-topics-btn:focus-visible, .helpbot-back:focus-visible, .helpbot-rate-btn:focus-visible,
+.helpbot-ctx-btn:focus-visible, .helpbot-src:focus-visible, .helpbot-hit-title:focus-visible,
+.helpbot-topic:focus-visible, .helpbot-xref:focus-visible, .helpbot-manual:focus-visible,
+.helpbot-sources a:focus-visible, .helpbot-sec-title:focus-visible {
+  outline: 2px solid var(--hb-ring); outline-offset: 2px;
+}
+.helpbot-sec-title:focus { outline: none; }
+.helpbot-sec-title:focus-visible { outline: 2px solid var(--hb-ring); }
+.helpbot-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 480px) {
+  .helpbot-panel { left: 8px; right: 8px; width: auto; bottom: 64px; }
+  .helpbot-btn { left: 8px; bottom: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .helpbot-out { scroll-behavior: auto; } }

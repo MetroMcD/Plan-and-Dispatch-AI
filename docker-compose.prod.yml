@@ -1,5 +1,5 @@
-# Diese Datei zieht das fertige Image aus der Registry und baut NICHT
-# aus dem Quellcode. Erzeugt aus dem Entwicklungsrepository.
+# Zieht das fertige Image aus der Registry. Aus dem Quellcode bauen: siehe README.md,
+# "Build from source".
 # Plan & Dispatch — Produktiv-Setup hinter Cloudflare Tunnel.
 #
 # Unterschied zu docker-compose.yml:
@@ -13,7 +13,7 @@
 #   Service:          HTTP  →  dispatcher:5050
 #   Den Tunnel-Token als TUNNEL_TOKEN in die .env eintragen.
 #
-# Start:  docker compose -f docker-compose.prod.yml up -d --build
+# Start:  docker compose -f docker-compose.prod.yml up -d
 
 services:
   dispatcher:
@@ -25,13 +25,16 @@ services:
       - SECRET_KEY=${SECRET_KEY:-}
       - ADMIN_USER=${ADMIN_USER:-admin}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:?bitte in der .env setzen — siehe .env.example}
-      # Hinter dem Cloudflare-Tunnel gibt es ausschließlich https — hier ist
-      # SESSION_COOKIE_SECURE=1 in der .env empfehlenswert. Der Default bleibt
-      # bewusst 0, damit ein Update das Anmeldeverhalten nicht still verändert.
-      - SESSION_COOKIE_SECURE=${SESSION_COOKIE_SECURE:-0}
+      # Hinter dem Cloudflare-Tunnel gibt es ausschließlich https: Sitzungscookie
+      # nur über https und HSTS (seit v2.207 Default 1; =0 in der .env schaltet ab).
+      - SESSION_COOKIE_SECURE=${SESSION_COOKIE_SECURE:-1}
       - TRUSTED_PROXIES=${TRUSTED_PROXIES:-}
+      # Empfohlen: die öffentliche Adresse eintragen (z. B. dispatch.deinedomain.de),
+      # dann bedient die App nur diesen Hostnamen.
       - TRUSTED_HOSTS=${TRUSTED_HOSTS:-}
       - MAX_REQUEST_MB=${MAX_REQUEST_MB:-16}
+      # nur bei geänderten Fassungen: Adresse des eigenen Quellcodes (AGPL § 13)
+      - SOURCE_CODE_URL=${SOURCE_CODE_URL:-}
       # Auch die App legt Sicherungen an (Admin → Datenbank) und räumt dabei auf
       - BACKUP_KEEP_DAYS=${BACKUP_KEEP_DAYS:-14}
       - BACKUP_KEEP_MANUAL=${BACKUP_KEEP_MANUAL:-10}

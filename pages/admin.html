@@ -1,0 +1,2155 @@
+<!DOCTYPE html>
+<!-- Copyright (C) 2026 René Münz
+     SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin – Plan and Dispatch AI</title>
+  <link rel="icon" type="image/png" href="/static/favicon.png">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f3f2f1; --surface: #fff; --border: #e1dfdd;
+      --text: #201f1e; --muted: #605e5c; --accent: #0f6cbd;
+      --radius: 6px;
+      --field-h: 34px; --field-line: #82807d; --field-hover: #605e5c;   /* Zwilling von static/style.css (--field-…) */
+      /* Eigenständig von --accent (das steuert hier Tabs/Überschriften/Fokusrahmen
+         mit eigenem Hell/Dunkel-Wert #0078d4/#4da3ff, s. body.dark unten) — die
+         Button-Akzentfarbe aus den Admin-Einstellungen (Erscheinungsbild) gilt nur
+         für gefüllte Primär-Buttons und braucht deshalb eine berechnete, zum
+         jeweiligen Farbton passende Schriftfarbe statt eines festen Hell/Dunkel-Werts
+         (s. _applyAccentColor in admin.js/main.js). */
+      --btn-accent: #0078d4; --btn-accent-fg: #fff;
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 14px;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+    }
+    /* ── Kopfleiste: Zwilling der Board-Regeln in static/style.css (header, .header-logo,
+       .header-home, .btn-icon, .hdr-divider, .view-switch/.view-btn, .avatar-btn,
+       .main-menu/.menu-who) — Maße und Farben identisch halten. */
+    header {
+      background: #1b1a19; color: #fff;
+      height: 48px; padding: 0 16px; flex-shrink: 0;
+      display: flex; align-items: center; gap: 12px;
+      position: relative; z-index: 100;
+    }
+    header h1 { display: flex; align-items: center; }
+    .header-logo { height: 36px; width: auto; display: block; }
+    .header-home { display: flex; align-items: center; border-radius: 6px; }
+    .header-home:hover .header-logo { opacity: .85; }
+    .hdr-context {
+      font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+      color: rgba(255,255,255,.72); padding-left: 12px; border-left: 1px solid rgba(255,255,255,.18);
+      white-space: nowrap;
+    }
+    header :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    header .btn-icon {
+      background: none; border: none; color: rgba(255,255,255,.7);
+      font-size: 16px; cursor: pointer; padding: 4px 8px; border-radius: var(--radius);
+      line-height: 1; flex-shrink: 0;
+    }
+    header .btn-icon:hover { background: rgba(255,255,255,.14); color: #fff; }
+    .hdr-divider { width: 1px; align-self: stretch; margin: 10px 2px; background: rgba(255,255,255,.15); flex-shrink: 0; }
+    .btn-icon[data-tooltip], .view-btn[data-tooltip] { position: relative; }
+    .btn-icon[data-tooltip]::after, .view-btn[data-tooltip]::after {
+      content: attr(data-tooltip); position: absolute; top: calc(100% + 6px); left: 50%;
+      transform: translateX(-50%); background: #1c1c1e; color: #f2f2f7;
+      font-size: 11px; font-weight: 500; white-space: nowrap; padding: 4px 8px; border-radius: 5px;
+      pointer-events: none; opacity: 0; transition: opacity .15s ease; z-index: 2000;
+    }
+    .btn-icon[data-tooltip]:hover::after, .view-btn[data-tooltip]:hover::after,
+    .btn-icon[data-tooltip]:focus-visible::after, .view-btn[data-tooltip]:focus-visible::after { opacity: 1; }
+    .btn-icon[aria-expanded="true"]::after { display: none; }
+    .view-switch {
+      display: flex; align-items: center; gap: 2px; flex-shrink: 0;
+      padding: 3px; border-radius: 8px;
+      background: rgba(0,0,0,.22); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+    }
+    .view-btn {
+      height: 28px; min-width: 30px; padding: 0 6px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      border: none; border-radius: 6px; background: none;
+      color: rgba(255,255,255,.78); font-family: inherit; font-size: 13px;
+      white-space: nowrap; cursor: pointer; text-decoration: none;
+      transition: background .18s ease, color .18s ease;
+    }
+    .view-btn svg { display: block; flex: 0 0 auto; }
+    .view-btn:hover { background: rgba(255,255,255,.12); color: #fff; }
+    .view-btn .view-label { display: none; }
+    .view-pair { display: inline-flex; gap: 2px; margin-left: 4px; padding: 0 0 0 5px; border-left: 1px solid rgba(255,255,255,.18); }
+    @media (prefers-reduced-motion: reduce) { .view-btn { transition: none; } }
+    body.no-birdview #btn-birdview { display: none; }
+    .btn-icon.avatar-btn {
+      width: 30px; height: 30px; padding: 0; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(255,255,255,.35);
+      background: rgba(255,255,255,.14); color: #fff;
+      font-family: inherit; font-size: 11.5px; font-weight: 700; letter-spacing: .03em;
+    }
+    .btn-icon.avatar-btn:hover, .btn-icon.avatar-btn[aria-expanded="true"] { background: rgba(255,255,255,.26); }
+    .btn-icon.avatar-btn.has-avatar, .menu-who-av { overflow: hidden; }
+    .avatar { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+    #user-initials:has(.avatar) { display: block; width: 100%; height: 100%; }
+    .menu-wrap { position: relative; }
+    .main-menu {
+      position: absolute; top: calc(100% + 8px); right: 0; min-width: 220px;
+      background: #252423; border: 1px solid #3b3a39; border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.35); padding: 6px; z-index: 2500;
+      display: flex; flex-direction: column;
+    }
+    .main-menu.hidden { display: none; }
+    .main-menu button, .main-menu a {
+      display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px;
+      background: none; border: none; border-radius: 5px;
+      font-size: 13px; font-family: inherit; color: #f2f2f7;
+      text-align: left; text-decoration: none; cursor: pointer; white-space: nowrap;
+    }
+    .main-menu button svg, .main-menu a svg { flex: 0 0 16px; }
+    .main-menu button:hover, .main-menu a:hover { background: rgba(255,255,255,.10); }
+    .main-menu hr { border: none; border-top: 1px solid #3b3a39; margin: 5px 4px; }
+    .main-menu button:focus-visible, .main-menu a:focus-visible { background: rgba(255,255,255,.10); outline-offset: -2px; }
+    .menu-who {
+      display: flex; align-items: center; gap: 10px;
+      padding: 6px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid #3b3a39;
+      color: #f2f2f7; font-size: 13px; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .menu-who-av {
+      flex: 0 0 30px; width: 30px; height: 30px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #3b3a39; color: #fff; font-size: 11.5px; font-weight: 700; letter-spacing: .03em;
+    }
+    @media (max-width: 720px) { .hdr-context, .view-switch, header .hdr-divider { display: none; } }
+    .spacer { flex: 1; }
+
+    /* ── Seitenaufbau: Navigationsfläche links + Inhalt (Masken-Muster, DESIGN.md) ──
+       Die Fläche ist der Zwilling von style.css .mask-panel (admin.html lädt style.css
+       bewusst nicht): gleiche Tokens, gleiche Werte. Sie bleibt unter der Kopfleiste
+       stehen, während rechts gescrollt wird. */
+    :root {
+      --panel-bg: linear-gradient(180deg, #edebe9 0%, #e4e2df 100%);
+      --panel-fg: #201f1e; --panel-mute: #5a5856; --panel-line: #d4d1ce;
+    }
+    body.dark {
+      --panel-bg: linear-gradient(180deg, #252527 0%, #202022 100%);
+      --panel-fg: #f2f2f7; --panel-mute: #a9a9ae; --panel-line: #3a3a3c;
+    }
+    header { position: sticky; top: 0; }
+    .adm-shell { display: flex; align-items: stretch; min-height: calc(100dvh - 48px); }
+    .adm-nav {
+      flex: 0 0 248px; position: sticky; top: 48px; align-self: flex-start;
+      height: calc(100dvh - 48px); overflow-y: auto;
+      padding: 14px 12px 24px; background: var(--panel-bg); color: var(--panel-fg);
+      border-right: 1px solid var(--panel-line); color-scheme: light;
+    }
+    body.dark .adm-nav { color-scheme: dark; }
+    .adm-nav-group { display: flex; flex-direction: column; gap: 1px; }
+    .adm-nav-group + .adm-nav-group { margin-top: 14px; }
+    .adm-nav-head {
+      padding: 4px 10px 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em;
+      text-transform: uppercase; color: var(--panel-mute);
+    }
+    .adm-main { flex: 1 1 auto; min-width: 0; }
+    .wrap { max-width: 860px; margin: 24px 32px; padding: 0; }
+    .tab {
+      display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
+      background: none; border: 0; border-radius: var(--radius); cursor: pointer;
+      padding: 8px 10px; font: inherit; font-size: 13px; color: var(--panel-fg);
+    }
+    .tab svg { width: 15px; height: 15px; flex-shrink: 0; opacity: .75; }
+    .tab:hover { background: rgba(127,127,127,.14); }
+    .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .tab.active {
+      font-weight: 600; box-shadow: inset 3px 0 0 var(--accent);
+      background: color-mix(in srgb, var(--accent) 13%, transparent);
+    }
+    .tab.active svg { opacity: 1; color: var(--accent); }
+    .adm-sub { display: none; flex-direction: column; margin: 2px 0 6px 21px; border-left: 1px solid var(--panel-line); }
+    .adm-sub.has-items { display: flex; }
+    .adm-sub a {
+      padding: 5px 10px; font-size: 12.5px; line-height: 1.35; color: var(--panel-mute);
+      text-decoration: none; border-radius: 0 var(--radius) var(--radius) 0; margin-left: -1px;
+      border-left: 2px solid transparent;
+    }
+    .adm-sub a:hover { color: var(--panel-fg); background: rgba(127,127,127,.12); }
+    .adm-sub a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .adm-sub a.is-current { color: var(--panel-fg); font-weight: 600; border-left-color: var(--accent); }
+    @media (max-width: 860px) {
+      .adm-shell { display: block; }
+      .adm-nav {
+        position: static; height: auto; overflow: visible; display: flex; flex-wrap: nowrap;
+        overflow-x: auto; gap: 4px; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--panel-line);
+      }
+      .adm-nav-group { flex-direction: row; gap: 4px; margin: 0 !important; }
+      .adm-nav-head, .adm-sub, .adm-sub.has-items { display: none; }
+      .tab { width: auto; white-space: nowrap; }
+      .tab.active { box-shadow: inset 0 -3px 0 var(--accent); }
+      .wrap { margin: 16px; }
+    }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    .card { scroll-margin-top: 64px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px; margin-bottom: 16px;
+      overflow-x: auto;
+    }
+    .card h2 { font-size: 15px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .card h2 svg { width: 17px; height: 17px; flex-shrink: 0; color: var(--accent); }
+
+    /* Einheitliche Feldbreiten — direkt im Karten-Fluss stehende Eingabefelder
+       (Base-URL, Modell, API-Key, Bezeichnungen …) nicht über die volle
+       Kartenbreite strecken. Felder in .row-Spalten bleiben flexibel;
+       Inline-max-width (z.B. 140 px) gewinnt weiterhin. */
+    .card > input:not([type="color"]):not([type="checkbox"]),
+    .card > select,
+    .card > textarea { max-width: 460px; }
+
+    /* ── Rohdaten-Viewer (Tab „Datenbank“) ─────────────────────────────────────
+       Nur dieser Tab nutzt fast die ganze Fensterbreite (body.db-wide, gesetzt in switchTab);
+       die Tabelle scrollt in einem eigenen Fenster, Kopf (Name + Filter) und erste Spalte
+       bleiben stehen. Farben ausschließlich über die Tokens → Hell/Dunkel ohne Sonderfälle. */
+    body.db-wide .wrap { max-width: min(1800px, calc(100vw - 248px - 64px)); }
+    .dbv-card { overflow: visible; }
+    .dbv-bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; margin-bottom: 10px; }
+    .dbv-bar label { margin: 0 0 4px; }
+    .dbv-bar select { min-width: 200px; }
+    .dbv-bar #db-limit { min-width: 90px; }
+    .dbv-range { align-self: center; }
+    .dbv-pager { display: flex; gap: 6px; }
+    .dbv-scroll {
+      max-height: calc(100dvh - 330px); min-height: 280px; overflow: auto;
+      border: 1px solid var(--border); border-radius: var(--radius);
+      scrollbar-width: thin; scrollbar-color: var(--muted) transparent;
+      transition: opacity .15s;
+    }
+    .dbv-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .dbv-scroll.is-loading { opacity: .55; }
+    .dbv-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+    .dbv-scroll::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 6px; border: 2px solid var(--surface); }
+    .dbv-table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-variant-numeric: tabular-nums; }
+    .dbv-table th, .dbv-table td {
+      padding: 6px 10px; font-size: 13px; text-align: left; vertical-align: top;
+      border-bottom: 1px solid var(--border); border-right: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .dbv-table tr:last-child td { border-bottom: none; }
+    .dbv-table thead th {
+      position: sticky; top: 0; z-index: 2; padding: 8px 10px 9px;
+      background: color-mix(in srgb, var(--surface) 90%, var(--muted));
+      box-shadow: 0 1px 0 var(--border);
+    }
+    .dbv-table th:first-child, .dbv-table td:first-child { position: sticky; left: 0; z-index: 1; }
+    .dbv-table thead th:first-child { z-index: 3; }
+    .dbv-table td:first-child { font-weight: 600; max-width: 150px; }   /* meist eine UUID: schmal halten, Klick zeigt den ganzen Wert */
+    .dbv-table tbody tr:hover td { background: color-mix(in srgb, var(--surface) 93%, var(--accent)); }
+    .dbv-table td { max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+    .dbv-table td:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .dbv-table td.dbv-msg { max-width: none; white-space: normal; cursor: default; color: var(--muted); padding: 22px 14px; position: static; font-weight: 400; }
+    .dbv-null, .dbv-mask { color: var(--muted); font-style: italic; }
+    .dbv-sort {
+      display: flex; align-items: center; gap: 6px; width: 100%; background: none; border: 0;
+      font: inherit; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer;
+      text-align: left; padding: 0;
+    }
+    .dbv-sort:hover { color: var(--text); }
+    .dbv-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+    .dbv-sort svg { width: 9px; height: 12px; flex-shrink: 0; }
+    .dbv-sort .up, .dbv-sort .dn { fill: currentColor; opacity: .28; }
+    th[aria-sort="ascending"] .dbv-sort, th[aria-sort="descending"] .dbv-sort { color: var(--accent); }
+    th[aria-sort="ascending"] .up, th[aria-sort="descending"] .dn { opacity: 1; }
+    .dbv-filter {
+      display: block; width: 100%; min-width: 96px; margin-top: 6px; padding: 4px 7px;
+      font-size: 12px; font-weight: 400;
+    }
+    .dbv-filter:disabled { background: transparent; border-style: dashed; border-color: var(--border); cursor: not-allowed; }
+    #dbv-dialog {
+      border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text);
+      padding: 0; width: min(760px, 92vw); max-height: 82vh; margin: auto;
+      box-shadow: 0 12px 40px rgba(0,0,0,.28);
+    }
+    #dbv-dialog[open] { display: flex; flex-direction: column; }
+    #dbv-dialog::backdrop { background: rgba(0,0,0,.4); }
+    .dbv-dialog-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+    .dbv-dialog-head h3 { font-size: 14px; flex: 1; word-break: break-word; }
+    #dbv-dialog pre {
+      margin: 0; padding: 14px 16px; overflow: auto; flex: 1; min-height: 80px;
+      font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .dbv-dialog-foot { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--border); }
+    .skill { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; }
+    .skill-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+    .skill-head label { margin: 0; font-weight: 600; }
+    .skill-btns { display: flex; gap: 6px; align-items: center; }
+    .btn-sm { padding: 4px 10px; font-size: 12.5px; }
+    /* Schreibgeschützt: kein gefülltes Feld (das hieße „editierbar"), sondern gestrichelt umrandet */
+    .skill textarea[readonly],
+    .skill textarea[readonly]:hover,
+    .skill textarea[readonly]:focus { background: transparent; border: 1px dashed var(--border); color: var(--muted); cursor: default; box-shadow: none; }
+    .section-head {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+      color: var(--accent); margin: 26px 0 10px; padding-bottom: 6px;
+      border-bottom: 2px solid var(--border);
+    }
+    /* Badge im Abschnittskopf darf die Versalien/Sperrung des Kopfes nicht erben */
+    .apidoc-fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
+    .apidoc-fold > summary::-webkit-details-marker { display: none; }
+    .apidoc-fold > summary::before { content: "▸"; display: inline-block; transition: transform .15s; }
+    .apidoc-fold[open] > summary::before { transform: rotate(90deg); }
+    .apidoc-fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .apidoc-fold > summary::before { transition: none; } }
+    .section-head .badge { text-transform: none; letter-spacing: normal; }
+    .section-head:first-child { margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    tr:last-child td { border-bottom: none; }
+
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 12px 0 4px; }
+    /* Getönte Fläche mit feinem, immer sichtbarem Rand (DESIGN.md → Formulare). */
+    input, select, textarea {
+      width: 100%; padding: 8px 10px; font-size: 13px; font-family: inherit;
+      border: 1px solid var(--field-line); border-radius: var(--radius); outline: none;
+      background: var(--bg); color: var(--text);
+      transition: border-color .12s, background-color .12s, box-shadow .12s;
+    }
+    input:where(:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"])), select { height: var(--field-h); padding-block: 0; }
+    input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
+    textarea { min-height: 56px; resize: vertical; }
+    ::placeholder { color: var(--muted); opacity: 1; }
+    label.chk { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 400; color: var(--text); white-space: nowrap; }
+    .list-row { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; }
+    .field-unit { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+    .field-unit input { width: 90px; }
+    .setting-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .setting-row .spacer { flex: 1; }
+    .setting-row input[type="text"] { width: auto; flex: 0 1 320px; }
+    .setting-row input[type="color"] { width: 64px; height: var(--field-h); padding: 2px; cursor: pointer; }
+    .setting-row + .hint { margin-bottom: 18px; }
+    input:hover, select:hover, textarea:hover { border-color: var(--field-hover); }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent); background: var(--surface);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+    }
+    @media (prefers-reduced-motion: reduce) { input, select, textarea { transition: none; } }
+    /* Arbeitstage: sieben kleine Umschalter statt sieben Checkboxen — gedrückt
+       ist tonal gefüllt, nicht nur angehakt, damit die Arbeitswoche als Muster
+       lesbar ist. aria-pressed trägt den Zustand für Screenreader. */
+    .emp-workdays { display: flex; gap: 4px; max-width: 380px; }
+    .wd-toggle {
+      flex: 1 1 0; min-width: 0; height: var(--field-h); padding: 0; font: inherit; font-size: 12px;
+      border: 1px solid var(--field-line); border-radius: var(--radius); cursor: pointer;
+      background: var(--bg); color: var(--muted);
+    }
+    .wd-toggle[aria-pressed="true"] {
+      background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+      border-color: color-mix(in srgb, var(--accent) 45%, var(--surface));
+      color: var(--text); font-weight: 600;
+    }
+    .wd-toggle:hover { border-color: var(--accent); }
+    .wd-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    body.dark .wd-toggle[aria-pressed="true"] {
+      background: color-mix(in srgb, var(--accent) 26%, var(--surface));
+      border-color: color-mix(in srgb, var(--accent) 55%, var(--surface));
+    }
+    .row { display: flex; gap: 12px; }
+    .row > div { flex: 1; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .mail-steps { margin: 0 0 8px; padding-left: 20px; font-size: 13px; line-height: 1.5; max-width: 72ch; }
+    .mail-steps li { margin: 2px 0; padding-left: 2px; }
+    .mail-steps li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .mail-steps a { color: var(--brand-link, #0063b1); overflow-wrap: anywhere; }
+
+    .btn {
+      padding: 8px 14px; font-size: 13px; font-weight: 600;
+      border: none; border-radius: var(--radius); cursor: pointer;
+    }
+    .btn:has(> svg) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    td .btn { vertical-align: middle; }   /* Knopf mit Icon hat eine andere Grundlinie als seine Nachbarn */
+    .list-row .hint { margin-top: 0; }
+    .btn-mini { min-width: 28px; height: 28px; padding: 0 6px; }
+    .btn-primary { background: var(--btn-accent); color: var(--btn-accent-fg); }
+    .btn-primary:hover { background: color-mix(in srgb, var(--btn-accent) 85%, black); }
+    .btn-danger { background: none; color: #a4262c; border: 1px solid #e1dfdd; }
+    .btn-danger:hover { background: #fde7e9; }
+    .btn-ghost { background: none; color: var(--accent); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: #f3f9fd; }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .actions { display: flex; gap: 8px; margin-top: 16px; align-items: center; }
+    .actions .spacer { flex: 1; }
+    .actions-end { justify-content: flex-end; }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+    .badge-admin { background: #eae4f5; color: #8764b8; }
+    .badge-kind  { background: #eff6fc; color: #005a9e; }
+    /* „In Erprobung" — hängt an einzelnen Funktionen, nicht mehr pauschal am Tab */
+    .badge-trial { background: #fff4ce; color: #7a5f00; border: 1px solid #f0d58c; }
+    .msg { font-size: 13px; padding: 9px 11px; border-radius: var(--radius); margin-top: 12px; display: none; }
+    .msg.ok    { display: block; background: #dff6dd; color: #107c10; }
+    .msg.error { display: block; background: #fde7e9; color: #a4262c; }
+    .token-box {
+      font-family: ui-monospace, monospace; font-size: 13px;
+      background: #fff8e1; border: 1px solid #f0d58c; border-radius: var(--radius);
+      padding: 10px 12px; margin-top: 12px; word-break: break-all;
+    }
+    .warn-note {
+      display: flex; align-items: center; gap: 10px;
+      background: #fff8e1; border: 1px solid #f0d58c; border-radius: var(--radius);
+      padding: 10px 12px; margin: 4px 0 0; font-size: 13px;
+    }
+    .warn-note .badge { background: #f0d58c; color: #6b5300; flex: none; }
+    code { font-family: ui-monospace, monospace; font-size: 12px; background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+    .hidden { display: none !important; }
+
+    /* ── Mitarbeiter: Liste + Detail (s. DESIGN.md) ──────────────────────────
+       Links alle Mitarbeiter (Farbpunkt, Name, Rolle · Team · Stunden), rechts
+       das Formular des gewählten, in vier Gruppen. Der Tab bekommt mehr Breite
+       (body.emp-wide, gesetzt in switchTab) — neun Felder in einer 860-px-Zeile
+       ließen die Karte waagerecht scrollen. */
+    body.emp-wide .wrap { max-width: min(1120px, calc(100vw - 248px - 64px)); }
+    #tab-employees .card { overflow: visible; }
+    .emp-layout { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 24px; align-items: start; }
+    .emp-pane {
+      position: sticky; top: 16px;
+      border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+    }
+    .emp-pane-head {
+      display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .emp-count { flex: 1; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .emp-list { max-height: calc(100dvh - 260px); min-height: 120px; overflow-y: auto; padding: 4px; }
+    .emp-item {
+      display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+      padding: 8px 10px; border: 0; border-radius: var(--radius); background: none;
+      font: inherit; color: var(--text); cursor: pointer;
+    }
+    .emp-item:hover { background: var(--bg); }
+    .emp-item[aria-current="true"] { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+    .emp-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .emp-dot {
+      width: 10px; height: 10px; border-radius: 50%; flex: none;
+      background: var(--dot, #9e9e9e);
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,.12);
+    }
+    .emp-item-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .emp-item-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .emp-item-name.is-empty { font-weight: 400; font-style: italic; color: var(--muted); }
+    .emp-item-meta { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .emp-dirty { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
+    .emp-list-empty { padding: 14px 10px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    .emp-head { display: flex; align-items: flex-start; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+    .emp-head .emp-dot { width: 14px; height: 14px; margin-top: 6px; }   /* auf der Namenszeile, nicht mittig im Block */
+    .emp-head-text { flex: 1; min-width: 0; }
+    .emp-head h3 { font-size: 17px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+    .emp-head-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .emp-head-meta code { font-size: 12px; }
+    .emp-head .emp-key-field { max-width: 260px; }
+    .emp-head .emp-key-field label { margin-top: 8px; }
+    .emp-group { border: 0; padding: 18px 0 2px; }
+    .emp-group + .emp-group { border-top: 1px solid var(--border); margin-top: 16px; }
+    .emp-group legend {
+      float: left; width: 100%; padding: 0; margin-bottom: 2px;
+      font-size: 13px; font-weight: 600; color: var(--text);
+    }
+    .emp-group legend ~ * { clear: both; }   /* ~ statt +: ein verborgener Hinweis direkt nach der Legende darf das clear nicht schlucken */
+    .emp-grid { display: grid; gap: 0 14px; }
+    .emp-grid > div { min-width: 0; }
+    /* Feld mit Erläuterung: erscheint über dem Feld bei Mauszeiger auf dem Feld oder Fokus auf dem „i“.
+       Während im Feld getippt wird, bleibt sie weg, damit sie die Zeile darüber nicht verdeckt. */
+    .guide-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-bottom: 12px; }
+    .guide-links a { color: var(--accent); }
+    .tip-field { position: relative; }
+    .tip-field > label { display: inline-block; }
+    .tip-btn { width: 16px; height: 16px; margin-left: 6px; padding: 0; border: 1px solid var(--muted); border-radius: 50%;
+      background: none; color: var(--muted); font: 600 10px/14px inherit; font-family: inherit; text-align: center; cursor: help; }
+    .tip-btn:hover, .tip-btn:focus-visible { color: var(--text); border-color: var(--text); }
+    .tip { position: absolute; left: 0; bottom: calc(100% + 4px); z-index: 50; width: max-content; max-width: min(420px, 100%);
+      padding: 9px 12px; border: 1px solid #55534f; border-radius: 6px; background: #252423; color: #f2f2f7; font-size: 12px; line-height: 1.5;
+      box-shadow: 0 4px 14px rgba(0,0,0,.3); pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .12s; }
+    .tip-field:hover .tip, .tip-btn:focus ~ .tip { visibility: visible; opacity: 1; transition-delay: .25s; }
+    .tip-field:has(input:focus):not(:has(.tip-btn:hover)) .tip { visibility: hidden; opacity: 0; transition-delay: 0s; }
+    .emp-grid--person { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) auto; }
+    .emp-grid--org    { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .emp-grid--cap    { grid-template-columns: repeat(4, minmax(0, 150px)); }
+    .emp-grid .field-hint { display: block; font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .emp-detail .emp-skills { min-height: 84px; }
+    .emp-empty { padding: 40px 8px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+    /* Benutzer: dasselbe Muster (Liste + Detail). Statt der Mitarbeiterfarbe
+       trägt der Punkt den Anmeldestatus — grün = in den letzten 10 Minuten aktiv.
+       Sichtbarkeit/Rechte stehen als Gruppen im Detail (früher eigener Dialog);
+       bei Admins ist die Gruppe gesperrt, weil sie ohnehin alles dürfen. */
+    #tab-users .card { overflow: visible; }
+    .emp-dot.is-online { --dot: #16a34a; box-shadow: 0 0 0 3px color-mix(in srgb, #16a34a 22%, transparent); }
+    .emp-grid--access { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .emp-group:disabled > :not(legend) { opacity: .5; }
+    .emp-group .group-hint { font-size: 12px; color: var(--muted); line-height: 1.5; margin: 6px 0 4px; max-width: 70ch; }
+    .emp-group .group-hint.is-note { color: var(--text); }
+    .user-checks { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+    .user-checks[hidden] { display: none; }
+    .user-checks .vis-item { align-items: flex-start; line-height: 1.45; margin: 0; font-weight: 400; color: var(--text); }
+    .user-checks .vis-item input { margin-top: 2px; }
+    .user-vis-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+    .user-sub { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 14px; }
+    .user-vis-cols .user-sub { margin-top: 10px; }
+    .user-none { font-size: 12px; color: var(--muted); padding: 4px 0; }
+    #user-logins:empty { display: none; }
+    #user-logins { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+    #user-logins h4 { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+    #user-logins td.is-fail { color: #dc2626; font-weight: 600; }
+    body.dark #user-logins td.is-fail { color: #fca5a5; }
+    @media (max-width: 860px) {
+      .emp-layout { grid-template-columns: minmax(0, 1fr); }
+      .emp-pane { position: static; }
+      .emp-list { max-height: 220px; }
+      .emp-grid--person, .emp-grid--org, .emp-grid--access, .user-vis-cols { grid-template-columns: minmax(0, 1fr); }
+      .emp-grid--cap { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .org-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .org-row input { flex: 1; }
+    .org-logo { width: 44px; height: 28px; display: flex; align-items: center; justify-content: center; }
+    .org-logo img { max-height: 28px; max-width: 44px; border-radius: 3px; }
+    .org-logo-btn { padding: 5px 9px; font-size: 12px; white-space: nowrap; }
+
+    /* Gerenderte API-Doku (Tab „API-Doku") */
+    .apidoc { font-size: 13.5px; line-height: 1.55; max-width: 980px; }
+    .apidoc h1 { font-size: 20px; margin: 18px 0 10px; }
+    .apidoc h2 { font-size: 17px; margin: 22px 0 8px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+    .apidoc h3 { font-size: 14.5px; margin: 16px 0 6px; }
+    .apidoc p  { margin: 8px 0; }
+    .apidoc ul, .apidoc ol { margin: 8px 0 8px 22px; }
+    .apidoc li { margin: 3px 0; }
+    .apidoc code { background: #f3f2f1; border: 1px solid var(--border); border-radius: 3px;
+                   padding: 1px 4px; font-size: 12.5px; font-family: ui-monospace, Menlo, monospace; }
+    .apidoc pre { background: #f8f8f7; border: 1px solid var(--border); border-radius: var(--radius);
+                  padding: 10px 12px; overflow-x: auto; margin: 10px 0; }
+    .apidoc pre code { background: none; border: none; padding: 0; white-space: pre; display: block; }
+    .apidoc table { border-collapse: collapse; margin: 10px 0; width: 100%; }
+    .apidoc th, .apidoc td { border: 1px solid var(--border); padding: 5px 8px; text-align: left;
+                             vertical-align: top; font-size: 12.5px; }
+    .apidoc th { background: #f3f2f1; font-weight: 600; }
+    .apidoc hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+    /* Farbwähler mit „keine Farbe"-Zustand (unset = ausgegraut) */
+    .color-pick { display: inline-flex; align-items: center; gap: 2px; }
+    .color-pick input[type="color"] {
+      width: 40px; height: var(--field-h); padding: 2px; cursor: pointer;
+      border: 1px solid var(--field-line); border-radius: var(--radius); background: #fff;
+    }
+    .color-pick.unset input[type="color"] { opacity: .35; }
+    .color-clear {
+      background: none; border: none; cursor: pointer; color: var(--muted);
+      font-size: 12px; padding: 2px 4px; border-radius: 4px; min-width: 24px; min-height: 24px;
+    }
+    .color-clear:hover { background: #fde7e9; color: #a4262c; }
+    .org-del {
+      background: none; border: none; cursor: pointer;
+      color: var(--muted); font-size: 14px; padding: 4px 8px; border-radius: 4px;
+    }
+    .org-del:hover { background: #fde7e9; color: #a4262c; }
+
+    .btn-sm { padding: 6px 10px; font-size: 12px; font-weight: 600; }
+
+    /* Sichtbarkeits-Dialog — seit v2.133 mit Kopf/Fuß-Struktur wie die
+       Board-Dialoge (Titel + ✕ im Kopf, Aktionen im Fuß), s. DESIGN.md. */
+    .vis-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,.35);
+      display: flex; align-items: center; justify-content: center; z-index: 100;
+      padding: 16px;
+    }
+    .vis-backdrop.hidden { display: none; }
+    .vis-box {
+      background: var(--surface); border-radius: 12px;
+      width: 100%; max-width: 520px; box-shadow: 0 8px 32px rgba(0,0,0,.28);
+      max-height: 85vh;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .vis-header {
+      padding: 16px 20px 12px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .vis-header h2 { font-size: 15px; font-weight: 700; flex: 1; }
+    .vis-close {
+      background: none; border: none; cursor: pointer;
+      font-size: 18px; color: var(--muted); padding: 2px 6px; border-radius: 4px;
+    }
+    .vis-close:hover { background: var(--bg); color: var(--text); }
+    .vis-body { padding: 16px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .vis-footer {
+      padding: 12px 20px 16px; border-top: 1px solid var(--border);
+      display: flex; gap: 8px; justify-content: flex-end;
+    }
+    .vis-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .vis-cols h3 { font-size: 13px; margin-bottom: 8px; }
+    .vis-list { display: flex; flex-direction: column; gap: 6px; }
+    /* Zuweisungsrechte (Berechtigungen v2): Zeilen = Handlung, Spalten = im Team / andere Teams */
+    .assign-matrix { border-collapse: collapse; font-size: 13px; margin-top: 4px; }
+    .assign-matrix th, .assign-matrix td { padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: center; }
+    .assign-matrix th[scope="row"] { text-align: left; font-weight: 400; color: var(--text); padding-left: 0; }
+    .assign-matrix thead th { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .assign-matrix tr:last-child th, .assign-matrix tr:last-child td { border-bottom: 0; }
+    .assign-matrix input { width: auto; margin: 0; }
+    .assign-rights.is-inherited { opacity: .6; }
+    .assign-inbox { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 400; color: var(--text);
+                    margin: 4px 0 6px; padding-bottom: 8px; border-bottom: 1px solid var(--border); width: fit-content; min-width: 100%; }
+    .assign-inbox input { width: auto; margin: 0; }
+    .assign-rights { display: inline-block; }
+    .assign-matrix .na { color: var(--muted); }
+    .vis-item {
+      display: flex; align-items: center; gap: 8px; font-size: 13px;
+      cursor: pointer; padding: 2px 0;
+    }
+    .vis-item input { width: auto; }
+    #tr-teams.is-disabled { opacity: .5; }
+
+    /* ── Dark Mode — folgt der Benutzereinstellung des Boards
+       (localStorage 'theme': light/dark/system, siehe main.js) ─────────── */
+    body.dark {
+      --bg:      #1c1c1e;
+      --surface: #2c2c2e;
+      --border:  #3a3a3c;
+      --text:    #f2f2f7;
+      --muted:   #98989d;
+      --accent:  #4da3ff;
+      --field-line: #77777c; --field-hover: #98989d;
+    }
+    body.dark :is(input, select, textarea) { color-scheme: dark; }
+    body.dark select option { background: #2c2c2e; color: var(--text); }
+    /* .btn-primary braucht hier keinen body.dark-Zusatz mehr: --btn-accent-fg
+       wird aus der Akzentfarbe selbst berechnet (nicht aus dem Theme) und der
+       Hover-Farbton kommt aus derselben color-mix()-Formel wie im Hellmodus —
+       die Buttonfläche ist in Hell/Dunkel ohnehin identisch. */
+    body.dark .btn-danger { color: #ff6b6b; border-color: var(--border); }
+    body.dark .btn-danger:hover,
+    body.dark .color-clear:hover,
+    body.dark .org-del:hover { background: rgba(209,52,56,.18); color: #ff6b6b; }
+    body.dark .btn-ghost:hover { background: #3a3a3c; }
+    body.dark .badge-admin { background: #3a2f55; color: #b39ddb; }
+    body.dark .badge-kind  { background: #1e3a5f; color: #8ec6ff; }
+    body.dark .badge-trial { background: #3a2e00; color: #fbbf24; border-color: #7a6520; }
+    body.dark .msg.ok    { background: #1a3a1a; color: #7bd88a; }
+    body.dark .msg.error { background: #3b1414; color: #fca5a5; }
+    body.dark .token-box { background: #3a2e00; border-color: #7a6520; color: #fbbf24; }
+    body.dark .warn-note { background: #3a2e00; border-color: #7a6520; color: #fbbf24; }
+    body.dark .warn-note .badge { background: #7a6520; color: #ffe9a8; }
+    body.dark .color-pick input[type="color"] { background: #2c2c2e; }
+    body.dark .apidoc code { background: #1c1c1e; }
+    body.dark .apidoc pre  { background: #232325; }
+    body.dark .apidoc th   { background: #1c1c1e; }
+    body.dark ::-webkit-scrollbar-thumb { background: #48484a; }
+
+    ::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); color: var(--text); }
+    input, select, textarea { caret-color: var(--accent); }
+  /* KI-Einstellungen: je Funktion eine Zeile (Häkchen, Name, „?“; darunter ein Satz) */
+  .field-short { max-width: 220px !important; }
+  input[type="number"].field-short { max-width: 140px !important; }
+  #ai-conn-form select, #ai-conn-form input { max-width: 460px; }
+  #ai-conn-sum b { font-size: 14px; overflow-wrap: anywhere; }
+  .ai-more { margin-top: 14px; font-size: 13px; }
+  .ai-opts { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .ai-opts:disabled .opt, .ai-opts:disabled [role="group"] { opacity: .55; }
+  .card:has(.opt) { overflow: visible; }   /* Erläuterung darf über den Kartenrand ragen */
+  .ai-off { margin-bottom: 14px; }
+  #ai-dirty { margin-top: 12px; }
+  .opt { position: relative; display: flex; flex-wrap: wrap; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .opt:first-child { padding-top: 0; }
+  .opt:has(+ .actions) { border-bottom: 0; }
+  .ai-pointer { margin-top: 14px; }
+  .opt > label, .opt-grid label { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; }
+  .opt input, .opt-grid input { width: 16px; height: 16px; margin: 0; flex: none; }
+  .opt > .hint { flex: 0 0 calc(100% - 26px); margin: 2px 0 0 26px; }
+  .opt > .tip { left: 26px; }
+  .opt > .tip-btn { position: relative; margin-left: 8px; flex: none; }
+  .opt > .tip-btn::after { content: ""; position: absolute; inset: -5px; }   /* Trefferfläche 26 px */
+  .opt > .tip-btn:hover ~ .tip { visibility: visible; opacity: 1; }
+  .ai-opts h3 { margin-top: 16px; font-size: 13px; }
+  .opt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 260px)); gap: 10px 24px; margin-top: 10px; }
+  .opt-grid label { font-weight: 400; }
+  .linkish { padding: 0; border: 0; background: none; font: inherit; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  .lock-add { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .lock-add input { width: auto; }
+  .lock-year { margin-top: 14px; }
+  .lock-year > summary { font-weight: 600; font-size: 14px; }
+  .lock-year > summary span { font-weight: 400; font-size: 12px; color: var(--muted); }
+  .lock-table { margin-top: 4px; table-layout: fixed; font-variant-numeric: tabular-nums; }
+  .lock-table .num { text-align: right; }
+  .lock-table td { padding-top: 4px; padding-bottom: 4px; }
+  .lock-table .act { text-align: right; }
+  .lock-table .btn { min-height: 28px; height: 28px; padding: 0 12px; }
+  .lock-table tr:last-child td { border-bottom: 0; }
+  .lock-table .now { color: var(--muted); font-size: 12px; }
+  .badge-open { box-shadow: inset 0 0 0 1px var(--border); color: var(--text); }
+  @media (max-width: 560px) { .lock-table .cnt { display: none; } }
+  </style>
+  <link rel="stylesheet" href="/static/helpbot.css">
+</head>
+<body>
+<script src="/static/theme-boot.js"></script>
+
+<!-- Kopfleiste = Board-Kopf (pages/index.html): gleiches Logo als Home-Knopf, gleicher
+     Ansichten-Umschalter (hier als Links aufs Board), Konto-Menü. Board-Werkzeuge
+     (Suche, Kundensuche, Filter, Auto-Dispatch, Glocke, ☰, ＋) wirken nur auf dem Board
+     und fehlen hier bewusst. -->
+<header>
+  <h1><a href="/" class="header-home" data-i18n-al="tt.home" aria-label="Zum Board"><img src="/static/PundD_Logo_helle_schrift.png" alt="Plan and Dispatch AI" class="header-logo"></a></h1>
+  <span class="hdr-context" data-i18n="adm.context">Administration</span>
+  <div class="spacer"></div>
+  <nav class="view-switch" data-i18n-al="nav.views" aria-label="Ansichten">
+    <a class="view-btn" data-view="board" href="/" data-i18n-tt="tt.board" data-tooltip="Board"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="11" rx="1"/></svg><span class="view-label" data-i18n="view.board">Board</span></a>
+    <a class="view-btn" id="btn-mytasks" data-view="mytasks" href="/#meine-aufgaben" data-i18n-tt="tt.mytasks" data-tooltip="Meine Aufgaben"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg><span class="view-label" data-i18n="view.mytasks">Meine Aufgaben</span></a>
+    <a class="view-btn" data-view="project" href="/#projektplan" data-i18n-tt="tt.projectplan" data-tooltip="Projektseite"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16h18"/><rect x="5" y="5" width="7" height="3" rx="1"/><rect x="9" y="10" width="8" height="3" rx="1"/><rect x="6" y="15" width="5" height="3" rx="1"/></svg><span class="view-label" data-i18n="view.project">Projekt</span></a>
+    <span class="view-pair" role="group" data-i18n-al="nav.capacity_pair" aria-label="Kapazität und Überblick">
+      <a class="view-btn" data-view="workload" href="/#auslastung" data-i18n-tt="tt.workload" data-tooltip="Auslastung"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg><span class="view-label" data-i18n="view.workload">Auslastung</span></a>
+      <a class="view-btn" id="btn-birdview" data-view="birdview" href="/#birdview" data-i18n-tt="tt.birdview" data-tooltip="Portfolio"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg><span class="view-label" data-i18n="view.birdview">Portfolio</span></a>
+    </span>
+  </nav>
+  <div class="hdr-divider"></div>
+  <div class="menu-wrap">
+    <button class="btn-icon avatar-btn" id="btn-account" data-on-click="toggleAccountMenu(event)" aria-haspopup="true" aria-expanded="false" aria-controls="account-menu" data-i18n-tt="tt.account" data-tooltip="Konto"><span id="user-initials" aria-hidden="true"></span></button>
+    <div id="account-menu" class="main-menu account-menu hidden" role="menu" data-i18n-al="tt.account" aria-label="Konto">
+      <div class="menu-who" role="presentation"><span class="menu-who-av" id="user-initials-lg" aria-hidden="true"></span><span id="user-name"></span></div>
+      <a role="menuitem" href="/"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="11" rx="1"/></svg> <span data-i18n="menu.to_board">Zum Board</span></a>
+      <button role="menuitem" data-on-click="closeAccountMenu(); toggleHelpBot(true)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9.5 9a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2.2-2.3 2.2"/><path d="M12 14h.01"/></svg> <span data-i18n="menu.help">Hilfe</span></button>
+      <hr>
+      <button role="menuitem" data-on-click="adminLogout()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg> <span data-i18n="menu.logout">Abmelden</span></button>
+    </div>
+  </div>
+</header>
+
+<div class="adm-shell">
+  <aside class="adm-nav" data-i18n-al="adm.nav.label" aria-label="Administration">
+    <div class="adm-nav-group" role="group" aria-labelledby="adm-g-org"><span class="adm-nav-head" id="adm-g-org" data-i18n="adm.nav.g_org">Organisation</span>
+      <button class="tab active" data-tab="users"     data-on-click="switchTab('users')" data-i18n="adm.tab.users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Benutzer</button>
+      <div class="adm-sub" data-sub="users" data-i18n-al="adm.nav.sections" aria-label="Abschnitte"></div>
+      <button class="tab"        data-tab="employees" data-on-click="switchTab('employees')" data-i18n="adm.tab.employees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Mitarbeiter</button>
+      <div class="adm-sub" data-sub="employees" data-i18n-al="adm.nav.sections" aria-label="Abschnitte"></div>
+      <button class="tab"        data-tab="org"       data-on-click="switchTab('org')" data-i18n="adm.tab.org"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4M10 10h4M10 14h4M10 18h4"/></svg> Teams &amp; Standorte</button>
+      <div class="adm-sub" data-sub="org" data-i18n-al="adm.nav.sections" aria-label="Abschnitte"></div>
+      <button class="tab"        data-tab="absence"   data-on-click="switchTab('absence')" data-i18n="adm.tab.absence"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></svg> Abwesenheit</button>
+      <div class="adm-sub" data-sub="absence" data-i18n-al="adm.nav.sections" aria-label="Abschnitte"></div>
+    </div>
+    <div class="adm-nav-group" role="group" aria-labelledby="adm-g-plan"><span class="adm-nav-head" id="adm-g-plan" data-i18n="adm.nav.g_plan">Planung &amp; Budget</span>
+      <button class="tab"        data-tab="budget"    data-on-click="switchTab('budget')" data-i18n="adm.tab.budget"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg> Budget &amp; Zeiten</button>
+      <div class="adm-sub" data-sub="budget" data-i18n-al="adm.nav.sections" aria-label="Abschnitte"></div>
+      <button class="tab"        data-tab="projects" data-on-click="switchTab('projects')" data-i18n="adm.tab.projects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg> Projekte &amp; Aufgaben</button>
+      <div class="adm-sub" data-sub="projects" data-i18n-al="adm.nav.sections" aria-label="Abschnitte"></div>
+    </div>
+    <div class="adm-nav-group" role="group" aria-labelledby="adm-g-ai"><span class="adm-nav-head" id="adm-g-ai" data-i18n="adm.nav.g_ai">KI</span>
+      <button class="tab"        data-tab="ai"        data-on-click="switchTab('ai')" data-i18n="adm.tab.ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg> KI-Einstellungen</button>
+      <div class="adm-sub" data-sub="ai" data-i18n-al="adm.nav.sections" aria-label="Abschnitte"></div>
+      <button class="tab"        data-tab="aiskills"  data-on-click="switchTab('aiskills')" data-i18n="adm.tab.aiskills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/><path d="M5 3v4M3 5h4M19 17v4M17 19h4"/></svg> KI-Skills</button>
+      <div class="adm-sub" data-sub="aiskills" data-i18n-al="adm.nav.sections" aria-label="Abschnitte"></div>
+      <button class="tab"        data-tab="agents"    data-on-click="switchTab('agents')" data-i18n="adm.tab.agents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg> KI-Agenten</button>
+      <div class="adm-sub" data-sub="agents" data-i18n-al="adm.nav.sections" aria-label="Abschnitte"></div>
+    </div>
+    <div class="adm-nav-group" role="group" aria-labelledby="adm-g-int"><span class="adm-nav-head" id="adm-g-int" data-i18n="adm.nav.g_int">Schnittstellen</span>
+      <button class="tab"        data-tab="hubspot"   data-on-click="switchTab('hubspot')" data-i18n="adm.tab.hubspot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg> Schnittstellen</button>
+      <div class="adm-sub" data-sub="hubspot" data-i18n-al="adm.nav.sections" aria-label="Abschnitte"></div>
+    </div>
+    <div class="adm-nav-group" role="group" aria-labelledby="adm-g-ops"><span class="adm-nav-head" id="adm-g-ops" data-i18n="adm.nav.g_ops">Betrieb</span>
+      <button class="tab"        data-tab="system"    data-on-click="switchTab('system')" data-i18n="adm.tab.appearance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg> Erscheinungsbild</button>
+      <div class="adm-sub" data-sub="system" data-i18n-al="adm.nav.sections" aria-label="Abschnitte"></div>
+      <button class="tab"        data-tab="report"    data-on-click="switchTab('report')" data-i18n="adm.tab.report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg> Auswertung</button>
+      <div class="adm-sub" data-sub="report" data-i18n-al="adm.nav.sections" aria-label="Abschnitte"></div>
+      <button class="tab"        data-tab="backup"    data-on-click="switchTab('backup')" data-i18n="adm.tab.backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg> Datensicherung</button>
+      <div class="adm-sub" data-sub="backup" data-i18n-al="adm.nav.sections" aria-label="Abschnitte"></div>
+      <button class="tab"        data-tab="db"        data-on-click="switchTab('db')" data-i18n="adm.tab.db"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg> Datenbank</button>
+      <div class="adm-sub" data-sub="db" data-i18n-al="adm.nav.sections" aria-label="Abschnitte"></div>
+    </div>
+  </aside>
+  <main class="adm-main">
+<div class="wrap">
+
+  <!-- ── Benutzer ── -->
+  <div id="tab-users">
+    <div class="card">
+      <h2 data-i18n="adm.users.title">Benutzer</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.users.hint">
+        Anmeldekonten für Board, App und Add-in: Zugang, Mitarbeiter-Verknüpfung, Sichtbarkeit und Zusatzrechte. Ein grüner Punkt heißt: in den letzten 10 Minuten aktiv.
+      </p>
+      <div class="emp-layout">
+        <nav class="emp-pane" data-i18n-al="adm.users.list_label" aria-label="Benutzer">
+          <div class="emp-pane-head">
+            <span class="emp-count" id="user-count"></span>
+            <button class="btn btn-ghost btn-sm" data-on-click="addUser()" data-i18n="adm.users.add">+ Neuer Benutzer</button>
+          </div>
+          <div class="emp-list" id="user-list" data-on-keydown="_listKey(event)"></div>
+        </nav>
+        <div class="emp-detail">
+          <div id="user-detail"></div>
+          <div class="msg" id="users-msg"></div>
+          <div id="user-logins"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" data-help="admin.mail">
+      <h2 data-i18n="adm.mail.title">E-Mail-Versand</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.mail.hint">Nur für Einladungen und Passwort-Links. Zuerst den Versandweg wählen, dann erscheinen die passenden Felder.</p>
+      <div class="emp-grid emp-grid--access">
+        <div><label for="mail-provider" data-i18n="adm.mail.provider">Versandweg</label>
+          <select id="mail-provider" data-on-change="mailProviderChanged()">
+            <option value="none" data-i18n="adm.mail.p_none">Kein E-Mail-Versand</option>
+            <option value="m365" data-i18n="adm.mail.p_m365">Microsoft 365</option>
+            <option value="gmail" data-i18n="adm.mail.p_gmail">Gmail / Google Workspace</option>
+            <option value="smtp" data-i18n="adm.mail.p_smtp">Anderer Mailserver (SMTP)</option>
+          </select></div>
+      </div>
+      <p class="hint" id="mail-state" role="status" style="margin:8px 0 14px;"></p>
+
+      <div data-mail-provider="m365" style="display:none">
+        <p class="hint" style="margin-bottom:12px;" data-i18n="adm.mail.hint_m365">In Entra ID eine App registrieren und hier eintragen. Das Senderecht nur für das Absenderpostfach in Exchange Online vergeben, nicht in Entra ID; die Schritte stehen im Handbuch.</p>
+        <p class="hint guide-links"><a href="#" data-on-click="event.preventDefault();openGuide('mailboxes')" data-i18n="adm.guide.mailboxes">Welches Postfach nehmen?</a><a href="#" data-on-click="event.preventDefault();openGuide('send')" data-i18n="adm.guide.send">Versand: Schritt für Schritt</a><a href="#" data-on-click="event.preventDefault();openGuide('users')" data-i18n="adm.guide.users">Postfach je Benutzer verbinden</a><a href="#" data-on-click="event.preventDefault();openGuide('errors')" data-i18n="adm.guide.errors">Fehlermeldungen</a></p>
+        <div class="emp-grid emp-grid--access">
+          <div class="tip-field"><label for="mail-tenant" data-i18n="adm.mail.tenant">Verzeichnis-ID (Mandant)</label><button type="button" class="tip-btn" aria-describedby="mail-tenant-tip" data-i18n-al="adm.tip_label" aria-label="Wo finde ich das?">i</button><input id="mail-tenant" type="text" autocomplete="off" spellcheck="false" aria-describedby="mail-tenant-tip"><span class="tip" id="mail-tenant-tip" role="tooltip" data-i18n="adm.mail.tip_tenant">entra.microsoft.com → App-Registrierungen → deine App → Übersicht: der Wert „Verzeichnis-ID (Mandant)“. Er ist für die ganze Firma gleich.</span></div>
+          <div class="tip-field"><label for="mail-client" data-i18n="adm.mail.client">Anwendungs-ID (Client)</label><button type="button" class="tip-btn" aria-describedby="mail-client-tip" data-i18n-al="adm.tip_label" aria-label="Wo finde ich das?">i</button><input id="mail-client" type="text" autocomplete="off" spellcheck="false" aria-describedby="mail-client-tip"><span class="tip" id="mail-client-tip" role="tooltip" data-i18n="adm.mail.tip_client">Auf derselben Seite (App-Registrierungen → deine App → Übersicht): der Wert „Anwendungs-ID (Client)“. Nicht die Objekt-ID. Gibt es noch keine App, dort über „Neue Registrierung“ anlegen.</span></div>
+          <div class="tip-field"><label for="mail-secret" data-i18n="adm.mail.secret">Geheimer Clientschlüssel</label><button type="button" class="tip-btn" aria-describedby="mail-secret-tip" data-i18n-al="adm.tip_label" aria-label="Wo finde ich das?">i</button><input id="mail-secret" type="password" autocomplete="new-password" spellcheck="false" aria-describedby="mail-secret-tip"><span class="tip" id="mail-secret-tip" role="tooltip" data-i18n="adm.mail.tip_secret">App-Registrierungen → deine App → Zertifikate & Geheimnisse → Neuer geheimer Clientschlüssel. Die Spalte „Wert“ kopieren, nicht die „Geheime ID“. Microsoft zeigt den Wert nur einmal direkt nach dem Anlegen. Ablaufdatum notieren: Danach brauchst du einen neuen Schlüssel.</span></div>
+          <div class="tip-field"><label for="mail-sender" data-i18n="adm.mail.sender">Absenderpostfach</label><button type="button" class="tip-btn" aria-describedby="mail-sender-tip" data-i18n-al="adm.tip_label" aria-label="Wo finde ich das?">i</button><input id="mail-sender" type="email" autocomplete="off" spellcheck="false" aria-describedby="mail-sender-tip"><span class="tip" id="mail-sender-tip" role="tooltip" data-i18n="adm.mail.tip_sender">E-Mail-Adresse des Postfachs, von dem die Mails kommen. Am besten ein freigegebenes Postfach wie dispatcher@firma.de (ohne Lizenz): admin.microsoft.com → Teams und Gruppen → Freigegebene Postfächer. Es muss wirklich existieren, eine erfundene Adresse geht nicht. Die App braucht in Exchange Online das Senderecht für dieses Postfach (Schritte im Handbuch).</span></div>
+        </div>
+      </div>
+
+      <div data-mail-provider="gmail" style="display:none">
+        <ol class="mail-steps" aria-label="Gmail einrichten" data-i18n-al="adm.mail.gm_steps">
+          <li><span data-i18n="adm.mail.gm_s1">Bestätigung in zwei Schritten im Google-Konto einschalten:</span> <a href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer">myaccount.google.com/security</a></li>
+          <li><span data-i18n="adm.mail.gm_s2">App-Passwort erzeugen, als Name z. B. „Plan and Dispatch“:</span> <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">myaccount.google.com/apppasswords</a></li>
+          <li data-i18n="adm.mail.gm_s3">Gmail-Adresse und das 16-stellige App-Passwort unten eintragen. Leerzeichen stören nicht; die Adresse ist zugleich der Absender.</li>
+          <li data-i18n="adm.mail.gm_s4">Speichern, dann „Testmail senden“.</li>
+        </ol>
+        <p class="hint" style="margin-bottom:12px;" data-i18n="adm.mail.hint_gmail">Das normale Kontopasswort nimmt Google nicht an. Fehlt die Seite für App-Passwörter, ist die Bestätigung in zwei Schritten noch aus oder bei Google Workspace vom Administrator gesperrt. Wird das Kontopasswort geändert, verfällt das App-Passwort.</p>
+        <div class="emp-grid emp-grid--access">
+          <div><label for="mail-gmail-user" data-i18n="adm.mail.gmail_user">Gmail-Adresse</label><input id="mail-gmail-user" type="email" autocomplete="off" spellcheck="false"></div>
+          <div><label for="mail-gmail-password" data-i18n="adm.mail.gmail_password">App-Passwort</label><input id="mail-gmail-password" type="password" autocomplete="new-password" spellcheck="false"></div>
+        </div>
+      </div>
+
+      <div data-mail-provider="smtp" style="display:none">
+        <p class="hint" style="margin-bottom:12px;" data-i18n="adm.mail.hint_smtp">Die Angaben nennt dein Mailanbieter unter „Postausgangsserver“. Benutzername und Passwort nur leer lassen, wenn der Server keine Anmeldung verlangt.</p>
+        <div class="emp-grid emp-grid--access">
+          <div><label for="mail-smtp-host" data-i18n="adm.mail.smtp_host">SMTP-Server</label><input id="mail-smtp-host" type="text" autocomplete="off" spellcheck="false" placeholder="smtp.firma.de"></div>
+          <div><label for="mail-smtp-security" data-i18n="adm.mail.smtp_security">Verschlüsselung</label>
+            <select id="mail-smtp-security" data-on-change="mailSecurityChanged()">
+              <option value="starttls">STARTTLS</option>
+              <option value="ssl">SSL/TLS</option>
+              <option value="none" data-i18n="adm.mail.sec_none">Keine (nur ohne Anmeldung)</option>
+            </select></div>
+          <div><label for="mail-smtp-port" data-i18n="adm.mail.smtp_port">Port</label><input id="mail-smtp-port" type="number" autocomplete="off" spellcheck="false" min="1" max="65535"></div>
+          <div><label for="mail-smtp-sender" data-i18n="adm.mail.smtp_sender">Absenderadresse</label><input id="mail-smtp-sender" type="email" autocomplete="off" spellcheck="false"></div>
+          <div><label for="mail-smtp-user" data-i18n="adm.mail.smtp_user">Benutzername</label><input id="mail-smtp-user" type="text" autocomplete="off" spellcheck="false"></div>
+          <div><label for="mail-smtp-password" data-i18n="adm.mail.smtp_password">Passwort</label><input id="mail-smtp-password" type="password" autocomplete="new-password" spellcheck="false"></div>
+        </div>
+      </div>
+
+      <div class="emp-grid emp-grid--access" style="margin-top:14px;">
+          <div class="tip-field"><label for="mail-url" data-i18n="adm.mail.url">Öffentliche Adresse der App</label><button type="button" class="tip-btn" aria-describedby="mail-url-tip" data-i18n-al="adm.tip_label" aria-label="Wo finde ich das?">i</button><input id="mail-url" type="url" autocomplete="off" spellcheck="false" aria-describedby="mail-url-tip"><span class="tip" id="mail-url-tip" role="tooltip" data-i18n="adm.mail.tip_url">Die Adresse, mit der deine Benutzer den Dispatcher im Browser öffnen, zum Beispiel https://dispatcher.firma.de. Aus der Adresszeile kopieren, ohne den Teil nach dem Servernamen. Dorthin zeigen die Links in den Mails.</span></div>
+          <div class="tip-field" id="mail-test-field"><label for="mail-test-to" data-i18n="adm.mail.test_to">Testmail an</label><button type="button" class="tip-btn" aria-describedby="mail-test-to-tip" data-i18n-al="adm.tip_label" aria-label="Wo finde ich das?">i</button><input id="mail-test-to" type="email" autocomplete="off" spellcheck="false" aria-describedby="mail-test-to-tip"><span class="tip" id="mail-test-to-tip" role="tooltip" data-i18n="adm.mail.tip_test">Eine beliebige Adresse, deren Posteingang du prüfen kannst, etwa deine eigene. Sie dient nur der Testmail und wird nicht gespeichert.</span></div>
+      </div>
+      <div class="actions actions-end">
+        <button class="btn btn-ghost" id="mail-test-btn" data-on-click="sendTestMail()" data-i18n="adm.mail.test">Testmail senden</button>
+        <button class="btn btn-primary" data-on-click="saveMailSettings()" data-i18n="common.save">Speichern</button>
+      </div>
+      <div class="msg" id="mail-msg"></div>
+    </div>
+  </div>
+
+  <!-- ── Mitarbeiter ── -->
+  <div id="tab-employees" class="hidden">
+    <div class="card">
+      <h2 data-i18n="adm.emp.title">Mitarbeiter</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.emp.hint">
+        Name und E-Mail werden für die Mail-Entwürfe verwendet, die Skills als Kontext für den Verteil-Prompt.
+      </p>
+      <div class="emp-layout">
+        <nav class="emp-pane" data-i18n-al="adm.emp.list_label" aria-label="Mitarbeiter">
+          <div class="emp-pane-head">
+            <span class="emp-count" id="emp-count"></span>
+            <button class="btn btn-ghost btn-sm" data-on-click="addEmpSection()" data-i18n="adm.emp.add">+ Mitarbeiter hinzufügen</button>
+          </div>
+          <div class="emp-list" id="emp-list" data-on-keydown="_listKey(event)"></div>
+        </nav>
+        <div class="emp-detail">
+          <div id="emp-sections"></div>
+          <div class="msg" id="emp-msg"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Teams & Standorte ── -->
+  <div id="tab-org" class="hidden">
+    <div class="card">
+      <h2 data-i18n="adm.org.teams">Teams</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.org.teams_hint">Teams werden den Mitarbeitern im Tab „Mitarbeiter" per Dropdown zugewiesen.
+        Ein hinterlegtes Logo wird im Aufgabendialog statt des Teamnamens angezeigt.</p>
+      <input type="file" id="org-logo-file" accept="image/*" style="display:none;" data-on-change="_orgLogoSelected(this)">
+      <div id="team-rows"></div>
+      <div class="actions">
+        <button class="btn btn-ghost" data-on-click="addOrgRow('team')" data-i18n="adm.org.addteam">+ Team hinzufügen</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2 data-i18n="adm.org.locations">Standorte</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.org.locations_hint">Standortkennzeichen für Mitarbeiter — Zuweisung ebenfalls im Tab „Mitarbeiter".
+        Ein hinterlegtes Logo erscheint klein im Board-Spaltenkopf, im Aufgabendialog und im Kopf der Excel-Exporte.</p>
+      <div id="location-rows"></div>
+      <div class="actions">
+        <button class="btn btn-ghost" data-on-click="addOrgRow('location')" data-i18n="adm.org.addlocation">+ Standort hinzufügen</button>
+      </div>
+      <div class="actions actions-end">
+        <button class="btn btn-primary" data-on-click="saveOrg()" data-i18n="adm.org.saveorg">Teams &amp; Standorte speichern</button>
+      </div>
+      <div class="msg" id="org-msg"></div>
+    </div>
+  </div>
+
+  <!-- ── System ── -->
+  <!-- ── Budget & Zeiten (Issue #27) ── -->
+  <div id="tab-budget" class="hidden">
+    <div class="card" data-help="admin.system.budget">
+      <h2 data-i18n="adm.budget.rules_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Budgetregeln</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.org.budget_hint">Überschreitet die Summe der erfassten Zeiten den geschätzten
+        Aufwand (Budget) einer Aufgabe um mehr als den Schwellwert, muss beim Speichern eine Begründung
+        angegeben werden. 0&nbsp;% = jede Überschreitung ist begründungspflichtig. Aufgaben ohne
+        Aufwandsschätzung werden nicht geprüft.</p>
+      <label for="budget-pct" data-i18n="adm.org.budget_label">Begründung ab Überschreitung von</label>
+      <div class="field-unit"><input type="number" id="budget-pct" min="0" max="500" step="5" value="0"> %</div>
+      <label for="unreleased-mode" data-i18n="adm.org.unreleased_label">Zeiterfassung ohne Budgetfreigabe</label>
+      <select id="unreleased-mode">
+        <option value="block" data-i18n="adm.org.unreleased_block">Nicht möglich (Standard)</option>
+        <option value="warn" data-i18n="adm.org.unreleased_warn">Möglich, mit Hinweis beim Speichern</option>
+        <option value="allow" data-i18n="adm.org.unreleased_allow">Immer möglich</option>
+      </select>
+      <p class="hint" style="margin-top:8px;" data-i18n="adm.org.unreleased_hint">Gilt für Projektaufgaben, deren Budget nicht freigegeben ist, auch für ihre Unteraufgaben und für Buchungen über MCP. Ad-hoc-Aufgaben und Aufgaben ohne Projekt sind immer buchbar.</p>
+      <div class="actions actions-end">
+        <button class="btn btn-primary" data-on-click="saveTimeSettings('time-settings-msg')" data-i18n="adm.save">Speichern</button>
+      </div>
+      <div class="msg" id="time-settings-msg"></div>
+    </div>
+    <div class="card" data-help="admin.system.planning">
+      <h2 data-i18n="adm.plan.title">Planungszeitraum</h2>
+      <label for="plan-weeks" data-i18n="adm.plan.weeks">Auslastung berechnen für</label>
+      <select id="plan-weeks" class="field-short" data-on-change="_planHint()"></select>
+      <p class="hint" data-i18n="adm.plan.weeks_hint">Gilt ab heute und für alle: für die Stunden im Spaltenkopf des Boards, die Auto-Verteilung und das Wochenbriefing. Kurz zeigt Engpässe sofort, lang glättet sie.</p>
+      <p class="hint" id="plan-weeks-note" role="status"></p>
+      <label for="ai-prio-days" data-i18n="adm.ai.priodays_label">Kritische und hohe Aufgaben beginnen innerhalb von (Werktage)</label>
+      <input id="ai-prio-days" class="field-short" type="number" min="1" max="30">
+      <p class="hint" data-i18n="adm.ai.priodays_hint">Beginnt eine solche Aufgabe später, wird die Spalte der Person neu geplant.</p>
+      <div class="actions actions-end">
+        <button class="btn btn-primary" data-on-click="savePlanning()" data-i18n="adm.save">Speichern</button>
+      </div>
+      <div class="msg" id="plan-msg" role="status"></div>
+    </div>
+    <div class="card" data-help="admin.system.lists">
+      <h2 data-i18n="adm.budget.times_title">Leistungsarten &amp; Zeiten</h2>
+      <h3 data-help="admin.system.lists" data-i18n="adm.lists.activity_title">Leistungsarten</h3>
+      <p class="hint" data-i18n="adm.lists.activity_hint">Zeiten mit einer Leistungsart, die nicht gegen das Budget zählt (z. B. Gewährleistung), lösen keine Budgetprüfung aus. Umbenennen zieht bestehende Zeiteinträge mit; eine verwendete Art lässt sich nicht entfernen.</p>
+      <div id="act-types-list" style="margin-top:10px;"></div>
+      <div class="actions" style="margin-top:6px;">
+        <button class="btn btn-ghost" data-on-click="actTypeAdd()" data-i18n="adm.lists.activity_add">+ Leistungsart</button>
+      </div>
+      <label for="act-warranty" data-i18n="adm.lists.warranty_label">Leistungsart für „auf Gewährleistung setzen“</label>
+      <select id="act-warranty"></select>
+      <label for="hours-per-day" data-i18n="adm.lists.hours_per_day">Stunden je Personentag</label>
+      <div class="field-unit"><input type="number" id="hours-per-day" min="1" max="24" step="0.5" value="8"></div>
+      <p class="hint" data-i18n="adm.lists.hours_per_day_hint">Rechnet Angaben in Tagen in Stunden um, z. B. beim Einlesen eines Angebots.</p>
+      <div class="actions actions-end">
+        <button class="btn btn-primary" data-on-click="saveTimeSettings('time-settings-msg2')" data-i18n="adm.save">Speichern</button>
+      </div>
+      <div class="msg" id="time-settings-msg2"></div>
+    </div>
+    <div class="card" data-help="admin.system.month_lock">
+      <h2 data-i18n="adm.lock.title">Monate der Zeiterfassung</h2>
+      <p class="hint" data-i18n="adm.lock.hint">Zeiten in einem gesperrten Monat lassen sich nicht mehr anlegen, ändern oder löschen, auf keinem Weg (Web, App, MCP). Sperre z. B. nach der Abrechnung; Entsperren geht jederzeit. Beides gilt sofort.</p>
+      <div class="lock-add">
+        <input type="month" id="lock-month-new" placeholder="11/2026" data-i18n-al="adm.lock.month" aria-label="Monat">
+        <button class="btn btn-ghost" data-on-click="lockMonthAdd()" data-i18n="adm.lock.add">+ Monat sperren</button>
+      </div>
+      <div class="msg" id="lock-months-msg" role="status"></div>
+      <div id="lock-months-list"></div>
+    </div>
+  </div>
+
+  <div id="tab-system" class="hidden">
+    <div class="card">
+      <h2 data-i18n="adm.org.appearance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg> Erscheinungsbild</h2>
+      <label for="company-color" data-i18n="adm.org.color_label">Company-Farbe</label>
+      <div class="setting-row">
+        <input type="color" id="company-color" value="#1b1a19">
+        <span class="spacer"></span>
+        <button class="btn btn-ghost" data-on-click="resetCompanyColor()" data-i18n="adm.org.resetcolor">Zurücksetzen (Schwarz)</button>
+        <button class="btn btn-primary" data-on-click="saveCompanyColor()" data-i18n="adm.org.savecolor">Farbe speichern</button>
+      </div>
+      <p class="hint" data-i18n="adm.org.color_hint">Die Company-Farbe ersetzt den schwarzen Balken oben: Verlauf von links (kräftig) nach rechts (schwach). Gilt für alle Benutzer.</p>
+      <label for="accent-color" data-i18n="adm.org.accent_label">Akzentfarbe</label>
+      <div class="setting-row">
+        <input type="color" id="accent-color" value="#0078d4">
+        <span class="spacer"></span>
+        <button class="btn btn-ghost" data-on-click="resetAccentColor()" data-i18n="adm.org.resetaccent">Zurücksetzen (Standardblau)</button>
+        <button class="btn btn-primary" data-on-click="saveAccentColor()" data-i18n="adm.org.saveaccent">Farbe speichern</button>
+      </div>
+      <p class="hint" data-i18n="adm.org.accent_hint">Eigenständig von der Balkenfarbe oben, da dort ein Helligkeitsverlauf greift, der auf einer Buttonfläche nicht passt. Färbt alle Primär-Buttons in der gesamten App (Aufgaben, Stammdaten, Admin). Die Schriftfarbe auf den Buttons wird automatisch passend berechnet (hell/dunkel), damit sie bei jeder gewählten Farbe lesbar bleibt.</p>
+      <label for="company-name" data-i18n="adm.org.name_label">Firmenname</label>
+      <div class="setting-row">
+        <input type="text" id="company-name" maxlength="120">
+        <span class="spacer"></span>
+        <button class="btn btn-primary" data-on-click="saveCompanyName()" data-i18n="adm.org.savename">Name speichern</button>
+      </div>
+      <p class="hint" data-i18n="adm.org.name_hint">Wird in den Excel-Exporten oben rechts gedruckt, wenn kein Logo hinterlegt ist.</p>
+      <label for="company-logo-file" data-i18n="adm.org.logo_label">Firmenlogo</label>
+      <div class="setting-row">
+        <input type="file" id="company-logo-file" accept="image/*" style="display:none;" data-on-change="_companyLogoSelected(this)">
+        <span id="company-logo-preview" style="display:inline-flex;align-items:center;min-height:44px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);"></span>
+        <span class="spacer"></span>
+        <button class="btn btn-ghost" id="company-logo-remove" data-on-click="removeCompanyLogo()" data-i18n="adm.org.removelogo">Logo entfernen</button>
+        <button class="btn btn-primary" data-on-click="pickCompanyLogo()" data-i18n="adm.org.uploadlogo">Logo hochladen…</button>
+      </div>
+      <p class="hint" data-i18n="adm.org.logo_hint">Wird im Kopf der Excel-Exporte (Aufgaben, Projektplan, Soll/Ist) oben rechts eingefügt. PNG/JPG, wird druckscharf (max. 240 px Höhe) gespeichert. Ältere, unscharfe Logos bitte neu hochladen.</p>
+      <div class="msg" id="appearance-msg"></div>
+    </div>
+  </div>
+
+  <!-- ── Abwesenheit ── -->
+  <div id="tab-absence" class="hidden">
+    <div class="card">
+      <h2 data-i18n="adm.abs.title">Abwesenheiten</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.abs.hint">
+        Erfasste Abwesenheiten senken die Kapazität des Mitarbeiters — im Board-Spaltenkopf,
+        in der Auslastungssicht, in „Meine Aufgaben" und bei der automatischen Verteilung.
+        Gezählt werden nur die Arbeitstage des Mitarbeiters (siehe Tab „Mitarbeiter");
+        hinterlegte Feiertage (unten) fallen ebenfalls aus der Kapazität. Ohne gepflegte
+        Wochenstunden wirkt eine Abwesenheit nirgends in der Planung.
+      </p>
+      <p class="hint" data-i18n="adm.abs.report_hint">Abwesenheiten meldest du im Board über ☰ → Abwesenheit melden. Dort prüft die App auch gleich, welche Aufgaben betroffen sind.</p>
+      <div class="actions">
+        <a class="btn btn-primary" style="text-decoration:none;display:inline-block;" href="/?absence=new" data-i18n="adm.abs.report_btn">Abwesenheit melden …</a>
+      </div>
+    </div>
+    <div class="card">
+      <h2 data-i18n="adm.abs.list_title">Erfasste Abwesenheiten</h2>
+      <div class="row">
+        <div><label for="abs-filter-role" data-i18n="adm.ab.employee">Mitarbeiter</label><select id="abs-filter-role"></select></div>
+        <div style="display:flex;align-items:flex-end;">
+          <label style="display:flex;align-items:center;gap:8px;margin:0;cursor:pointer;">
+            <input type="checkbox" id="abs-only-future" style="width:auto;" checked>
+            <span data-i18n="adm.abs.only_future">nur laufende und künftige</span>
+          </label>
+        </div>
+      </div>
+      <table id="abs-table" style="margin-top:12px;"></table>
+      <div class="msg" id="abs-list-msg"></div>
+    </div>
+    <div class="card">
+      <h2 data-i18n="adm.hol.title">Feiertage</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.hol.hint">Ein Feiertag ist ein ganzer freier Tag: er senkt die Kapazität aller Mitarbeiter, für die er gilt (alle Standorte oder nur ein gewählter), und zählt nie doppelt, wenn zugleich Urlaub erfasst ist. Die Vorbelegung rechnet die gesetzlichen Feiertage eines Bundeslands für ein Jahr; danach lässt sich jeder Eintrag löschen oder von Hand ergänzen (Brückentage, Betriebsferien, regionale Feiertage).</p>
+      <div class="row">
+        <div><label for="hol-year" data-i18n="adm.hol.year">Jahr</label><input id="hol-year" type="number" min="2000" max="2100" data-on-change="loadHolidays()"></div>
+        <div><label for="hol-loc" data-i18n="adm.hol.scope">Gilt für</label><select id="hol-loc"></select></div>
+      </div>
+      <div class="row">
+        <div><label for="hol-state" data-i18n="adm.hol.state">Bundesland</label><select id="hol-state"></select></div>
+        <div style="display:flex;align-items:flex-end;">
+          <button class="btn btn-primary" data-on-click="generateHolidays()" data-i18n="adm.hol.generate">Gesetzliche Feiertage anlegen</button>
+        </div>
+      </div>
+      <div class="row">
+        <div><label for="hol-date" data-i18n="adm.hol.date">Datum</label><input id="hol-date" type="date"></div>
+        <div><label for="hol-name" data-i18n="adm.hol.name">Bezeichnung</label><input id="hol-name" maxlength="100"></div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-ghost" data-on-click="addHoliday()" data-i18n="adm.hol.add">Eintrag hinzufügen</button>
+      </div>
+      <table id="hol-table" style="margin-top:12px;"></table>
+      <div class="msg" id="hol-msg"></div>
+    </div>
+    <div class="card" data-help="admin.calendars">
+      <h2 data-i18n="adm.cal.title">Kalender</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.cal.hint">Persönliche Kalender der Mitarbeiter anzeigen und in der Planung berücksichtigen. Alle Arten sind anfangs aus. Wird eine Art ausgeschaltet, löscht die App ihre Zugangsdaten und Termine.</p>
+      <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;"><input type="checkbox" id="cal-t-m365_app" style="width:auto;margin-top:3px;"><span data-i18n="adm.cal.t_app">Zentral (Microsoft 365): Der Server liest die Kalender der unten gewählten Mitarbeiter</span></label>
+      <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;"><input type="checkbox" id="cal-t-m365_user" style="width:auto;margin-top:3px;"><span data-i18n="adm.cal.t_user">Mitarbeiter verbindet selbst (Microsoft 365)</span></label>
+      <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;"><input type="checkbox" id="cal-t-google" style="width:auto;margin-top:3px;"><span data-i18n="adm.cal.t_google">Google per Link: Der Mitarbeiter trägt die Privatadresse im iCal-Format ein</span></label>
+      <p class="hint" id="cal-m365-state"></p>
+      <p class="hint guide-links"><a href="#" data-on-click="event.preventDefault();openGuide('users')" data-i18n="adm.guide.users">Postfach je Benutzer verbinden</a><a href="#" data-on-click="event.preventDefault();openGuide('errors')" data-i18n="adm.guide.errors">Fehlermeldungen</a></p>
+      <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;"><input type="checkbox" id="cal-planning" style="width:auto;margin-top:3px;"><span data-i18n="adm.cal.planning">Termine in der Planung berücksichtigen</span></label>
+      <label for="cal-mode" data-i18n="adm.cal.mode">Termine und Planungspuffer</label>
+      <select id="cal-mode" style="max-width:520px;">
+        <option value="buffer" data-i18n="adm.cal.mode_buffer">Termine zuerst vom Puffer abziehen</option>
+        <option value="extra" data-i18n="adm.cal.mode_extra">Termine zusätzlich zum Puffer abziehen</option>
+      </select>
+      <div style="overflow-x:auto;"><table id="cal-emps" style="margin-top:12px;"></table></div>
+      <div class="actions actions-end">
+        <button class="btn btn-ghost" data-on-click="syncCalendars()" data-i18n="adm.cal.sync">Jetzt abrufen</button>
+        <button class="btn btn-ghost" data-on-click="previewCalendars()" data-i18n="adm.cal.preview">Vorschau Puffer</button>
+        <button class="btn btn-primary" data-on-click="saveCalendars()" data-i18n="adm.save">Speichern</button>
+      </div>
+      <div class="msg" id="cal-msg"></div>
+      <div style="overflow-x:auto;"><table id="cal-preview" style="margin-top:12px;"></table></div>
+    </div>
+    <div class="card" data-help="admin.system.lists">
+      <h2 data-i18n="adm.lists.absence_title">Eigene Abwesenheitsarten</h2>
+      <p class="hint" data-i18n="adm.lists.absence_hint">Zusätzlich zu Urlaub, Krank, Fortbildung und Sonstiges, durch Komma getrennt (z. B. Elternzeit, Sonderurlaub).</p>
+      <input type="text" id="absence-kinds-custom" data-i18n-al="adm.lists.absence_title" aria-label="Eigene Abwesenheitsarten" style="width:100%;max-width:520px;" autocomplete="off">
+      <div class="actions actions-end">
+        <button class="btn btn-primary" data-on-click="saveTimeSettings('time-settings-msg3')" data-i18n="adm.save">Speichern</button>
+      </div>
+      <div class="msg" id="time-settings-msg3"></div>
+    </div>
+  </div>
+
+  <!-- ── AI-Einstellungen ── -->
+  <div id="tab-ai" class="hidden">
+    <div class="card">
+      <h2 data-i18n="adm.ai.title">KI-Verbindung</h2>
+      <div class="setting-row hidden" id="ai-conn-sum">
+        <div><b id="ai-conn-name"></b><p class="hint" id="ai-conn-meta"></p></div>
+        <div class="spacer"></div>
+        <button type="button" class="btn btn-ghost" id="btn-ai-edit" data-on-click="editAiConnection()" aria-controls="ai-conn-form" data-i18n="adm.ai.change">Ändern</button>
+      </div>
+      <div id="ai-conn-form">
+        <label for="ai-provider" data-i18n="adm.ai.provider">KI-Anbieter</label>
+        <select id="ai-provider" data-on-change="updateAiHints()">
+          <option value="openai">OpenAI-kompatibel (LM Studio, OpenAI, Azure, Ollama, …)</option>
+          <option value="anthropic">Anthropic (Claude)</option>
+          <option value="disabled" data-i18n="adm.ai.prov_disabled">Deaktiviert (Keyword-Fallback)</option>
+        </select>
+        <p class="hint hidden" id="ai-off-hint"></p>
+        <div id="ai-conn-fields">
+          <label for="ai-base-url" data-i18n="adm.ai.baseurl">Adresse des KI-Dienstes (Base-URL)</label>
+          <input id="ai-base-url" placeholder="http://host.docker.internal:1234/v1" autocomplete="off">
+          <div class="hint" id="ai-url-hint"></div>
+          <label for="ai-api-key" data-i18n="adm.ai.apikey">Zugangsschlüssel (API-Key)</label>
+          <input id="ai-api-key" type="password" placeholder="leer lassen = unverändert" autocomplete="new-password">
+          <label for="ai-model" data-i18n="adm.ai.model">Modell</label>
+          <input id="ai-model" autocomplete="off">
+          <div class="hint" id="ai-model-hint"></div>
+          <details class="apidoc-fold ai-more">
+            <summary data-i18n="adm.ai.advanced">Erweitert</summary>
+            <label for="ai-timeout" data-i18n="adm.ai.timeout">Maximale Wartezeit (Sekunden)</label>
+            <input id="ai-timeout" class="field-short" type="number" min="10" max="600">
+          </details>
+        </div>
+      </div>
+      <p class="hint hidden" id="ai-dirty" role="status" data-i18n="adm.ai.dirty">Noch nicht gespeichert. Der Test prüft die gespeicherte Verbindung.</p>
+      <div class="actions" id="ai-conn-actions">
+        <button class="btn btn-ghost" id="btn-ai-test" data-on-click="testAiSettings()" data-i18n="adm.ai.test">Verbindung testen</button>
+        <div class="spacer"></div>
+        <button class="btn btn-ghost" id="btn-ai-cancel" data-on-click="cancelAiConnection()" data-i18n="adm.ai.cancel">Abbrechen</button>
+        <button class="btn btn-primary" id="btn-ai-save" data-on-click="saveAiConnection()" data-i18n="adm.save">Speichern</button>
+      </div>
+      <div class="msg" id="ai-msg" role="status"></div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="adm.ai.new_title">Bei neuen Aufgaben</h2>
+      <p class="hint ai-off hidden" data-i18n="adm.ai.off_note">Die KI ist deaktiviert. Diese Einstellungen bleiben gespeichert und wirken wieder, sobald oben ein Anbieter gewählt ist.</p>
+      <fieldset class="ai-opts">
+        <div class="opt">
+          <label><input type="checkbox" id="ai-auto-classify" aria-describedby="ai-auto-classify-hint"><span data-i18n="adm.ai.autoclassify">ERP-Tickets mit KI-Vorschlag vorbelegen</span></label>
+          <button type="button" class="tip-btn" aria-describedby="ai-auto-classify-tip" data-i18n-al="adm.ai.more_tip" aria-label="Mehr dazu">?</button>
+          <span class="tip" role="tooltip" id="ai-auto-classify-tip" data-i18n="adm.ai.autoclassify_tip">Gilt für Aufgaben aus der ERP-Schnittstelle. Zuständigkeit, Priorität und weitere Felder bekommen gleich nach dem Empfang einen Vorschlag der KI.</span>
+          <p class="hint" id="ai-auto-classify-hint" data-i18n="adm.ai.autoclassify_hint">Eingehende Tickets sind sofort ausgefüllt.</p>
+        </div>
+        <div class="opt">
+          <label><input type="checkbox" id="ai-auto-milestone" aria-describedby="ai-auto-milestone-hint"><span data-i18n="adm.ai.automilestone">Meilenstein zuordnen</span></label>
+          <button type="button" class="tip-btn" aria-describedby="ai-auto-milestone-tip" data-i18n-al="adm.ai.more_tip" aria-label="Mehr dazu">?</button>
+          <span class="tip" role="tooltip" id="ai-auto-milestone-tip" data-i18n="adm.ai.automilestone_tip">Greift beim Anlegen von Hand, beim KI-Lauf im Aufgabendialog und bei Tickets aus ERP und HubSpot. Kunde und Projekt müssen gesetzt sein, das Projekt braucht Meilensteine. Läuft im Hintergrund.</span>
+          <p class="hint" id="ai-auto-milestone-hint" data-i18n="adm.ai.automilestone_hint">Neue Aufgaben kommen in den passenden Meilenstein ihres Projekts.</p>
+        </div>
+        <div class="opt">
+          <label><input type="checkbox" id="ai-estimate" aria-describedby="ai-estimate-hint"><span data-i18n="adm.ai.estimate">Aufwand schätzen</span></label>
+          <button type="button" class="tip-btn" aria-describedby="ai-estimate-tip" data-i18n-al="adm.ai.more_tip" aria-label="Mehr dazu">?</button>
+          <span class="tip" role="tooltip" id="ai-estimate-tip" data-i18n="adm.ai.estimate_tip">Die KI schätzt zusammen mit dem KI-Vorschlag, in festen Stufen von 0,5 h bis 10 Tagen. 8 h sind ein Personentag.</span>
+          <p class="hint" id="ai-estimate-hint" data-i18n="adm.ai.estimate_hint">Von Hand gesetzte Stunden bleiben immer erhalten.</p>
+        </div>
+        <div class="opt">
+          <label><input type="checkbox" id="ai-title-spellcheck" aria-describedby="ai-title-spellcheck-hint"><span data-i18n="adm.ai.titlespell">Schreibfehler im Titel korrigieren</span></label>
+          <button type="button" class="tip-btn" aria-describedby="ai-title-spellcheck-tip" data-i18n-al="adm.ai.more_tip" aria-label="Mehr dazu">?</button>
+          <span class="tip" role="tooltip" id="ai-title-spellcheck-tip" data-i18n="adm.ai.titlespell_tip">Läuft nach dem Speichern im Hintergrund und nutzt den Prompt „KI speichern“. Jede Änderung steht im Aktivitätsprotokoll der Aufgabe.</span>
+          <p class="hint" id="ai-title-spellcheck-hint" data-i18n="adm.ai.titlespell_hint">Nur Rechtschreibung und Grammatik, keine Umformulierung.</p>
+        </div>
+        <div class="actions actions-end">
+          <button class="btn btn-primary" data-on-click="saveAiNew()" data-i18n="adm.save">Speichern</button>
+        </div>
+      </fieldset>
+      <div class="msg" id="ai-new-msg" role="status"></div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="adm.ai.disp_title">Beim Verteilen</h2>
+      <p class="hint ai-off hidden" data-i18n="adm.ai.off_note">Die KI ist deaktiviert. Diese Einstellungen bleiben gespeichert und wirken wieder, sobald oben ein Anbieter gewählt ist.</p>
+      <fieldset class="ai-opts">
+        <div class="opt">
+          <label><input type="checkbox" id="ai-dispatch-assign" aria-describedby="ai-dispatch-assign-hint"><span data-i18n="adm.ai.dispatchassign">Mitarbeiter zuordnen</span></label>
+          <button type="button" class="tip-btn" aria-describedby="ai-dispatch-assign-tip" data-i18n-al="adm.ai.more_tip" aria-label="Mehr dazu">?</button>
+          <span class="tip" role="tooltip" id="ai-dispatch-assign-tip" data-i18n="adm.ai.dispatchassign_tip">An: Beim Verteilen erscheint die Auswahl „mit / ohne Mitarbeiterplanung“. Aus: Die KI ordnet auch beim Import niemanden zu, die Auswahl entfällt.</span>
+          <p class="hint" id="ai-dispatch-assign-hint" data-i18n="adm.ai.dispatchassign_hint">Aus: Aufgaben werden nur ausgefüllt und bleiben im Eingang.</p>
+        </div>
+        <div role="group" aria-labelledby="ai-fill-title">
+          <h3 id="ai-fill-title" data-i18n="adm.ai.adfill_title">Diese Felder ausfüllen</h3>
+          <p class="hint" data-i18n="adm.ai.adfill_hint">Gilt nur für die Auto-Verteilung, nicht beim Anlegen, beim Import oder im Aufgabendialog.</p>
+          <div class="opt-grid">
+            <label><input type="checkbox" id="ai-fill-priority"><span data-i18n="adm.ai.adfill_priority">Priorität</span></label>
+            <label><input type="checkbox" id="ai-fill-tags"><span data-i18n="adm.ai.adfill_tags">Schlagwörter</span></label>
+            <label><input type="checkbox" id="ai-fill-description"><span data-i18n="adm.ai.adfill_description">Strukturierte Beschreibung</span></label>
+            <label><input type="checkbox" id="ai-fill-estimate"><span data-i18n="adm.ai.adfill_estimate">Aufwandsschätzung</span></label>
+            <label><input type="checkbox" id="ai-fill-milestone"><span data-i18n="adm.ai.adfill_milestone">Meilenstein-Zuordnung</span></label>
+            <label><input type="checkbox" id="ai-fill-tasktype"><span data-i18n="adm.ai.adfill_tasktype">Aufgabentyp</span></label>
+          </div>
+        </div>
+        <div class="actions actions-end">
+          <button class="btn btn-primary" data-on-click="saveAiDispatch()" data-i18n="adm.save">Speichern</button>
+        </div>
+      </fieldset>
+      <div class="msg" id="ai-disp-msg" role="status"></div>
+      <p class="hint ai-pointer"><span data-i18n="adm.ai.period_moved">Wie weit die Verteilung vorausschaut, steht unter Budget &amp; Zeiten:</span>
+        <button type="button" class="linkish" data-on-click="gotoPlanning()" data-i18n="adm.plan.title">Planungszeitraum</button></p>
+    </div>
+
+    <div class="card" data-help="admin.guard">
+      <h2 data-i18n="adm.guard.title">KI-Wächter — Prompt-Injection-Prüfung</h2>
+      <p class="hint" data-i18n="adm.guard.hint">Prüft jeden Text, bevor er an die KI geht — von Hand Eingegebenes ebenso wie Tickets aus ERP, HubSpot, Outlook und Excel-Import. Erkennt Versuche, der KI Anweisungen unterzuschieben („ignoriere alle vorherigen Anweisungen …“).</p>
+      <label for="guard-mode" data-i18n="adm.guard.mode_label">Bei einem Treffer</label>
+      <select id="guard-mode" style="max-width:420px;">
+        <option value="block" data-i18n="adm.guard.mode_block">Blockieren und protokollieren (empfohlen)</option>
+        <option value="log" data-i18n="adm.guard.mode_log">Nur protokollieren — KI-Aufruf läuft weiter</option>
+        <option value="off" data-i18n="adm.guard.mode_off">Aus — keine Prüfung</option>
+      </select>
+      <label for="guard-llm" data-i18n="adm.guard.llm_label">KI-Zweitprüfung</label>
+      <select id="guard-llm" style="max-width:420px;">
+        <option value="gray" data-i18n="adm.guard.llm_gray">Nur bei unklaren Texten (empfohlen)</option>
+        <option value="always" data-i18n="adm.guard.llm_always">Immer — jeder KI-Aufruf wird vorher geprüft</option>
+        <option value="off" data-i18n="adm.guard.llm_off">Aus — nur die eingebaute Musterprüfung</option>
+      </select>
+      <p class="hint" data-i18n="adm.guard.llm_hint">Die Musterprüfung läuft immer und kostet nichts. Die KI-Zweitprüfung entscheidet zweifelhafte Fälle; „Immer“ verdoppelt Antwortzeit und Kosten jedes KI-Aufrufs.</p>
+      <div class="actions actions-end">
+        <div class="spacer"></div>
+        <button class="btn btn-primary" data-on-click="saveGuardSettings()" data-i18n="adm.save">Speichern</button>
+      </div>
+      <h3 style="margin-top:16px;" data-i18n="adm.guard.log_title">Letzte Treffer</h3>
+      <div class="hint" id="guard-stats" style="margin:8px 0;"></div>
+      <div id="guard-list" style="overflow-x:auto;"></div>
+      <div class="actions actions-end">
+        <button class="btn btn-ghost" data-on-click="loadGuardLog()" data-i18n="adm.hb.reload">Aktualisieren</button>
+        <div class="spacer"></div>
+        <button class="btn btn-ghost" data-on-click="clearGuardLog()" data-i18n="adm.hb.clear">Liste leeren</button>
+      </div>
+      <div class="msg" id="guard-msg"></div>
+    </div>
+
+    <div class="card" data-help="admin.helpbot">
+      <h2 data-i18n="adm.hb.title">Hilfe-Assistent — Fragen ohne passende Antwort</h2>
+      <p class="hint" data-i18n="adm.hb.hint">Fragen, auf die das Handbuch keine Antwort hatte oder die als unklar gemeldet wurden. Die Liste bleibt in dieser Installation — sie zeigt, wo das Handbuch ergänzt werden sollte.</p>
+      <label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0 4px;">
+        <input type="checkbox" id="hb-mail" style="width:auto;margin-top:3px;" data-on-change="saveHelpMail()">
+        <span data-i18n="adm.hb.mail_label">Benutzer dürfen unklare Antworten per E-Mail an den Hersteller melden</span>
+      </label>
+      <p class="hint" id="hb-mail-hint" style="margin:0 0 10px 24px;"></p>
+      <div class="hint" id="hb-stats" style="margin:8px 0;"></div>
+      <div id="hb-list"></div>
+      <div class="actions actions-end">
+        <button class="btn btn-ghost" data-on-click="loadHelpGaps()" data-i18n="adm.hb.reload">Aktualisieren</button>
+        <div class="spacer"></div>
+        <button class="btn btn-ghost" data-on-click="clearHelpGaps()" data-i18n="adm.hb.clear">Liste leeren</button>
+      </div>
+      <div class="msg" id="hb-msg"></div>
+    </div>
+  </div>
+
+  <!-- ── AI Agent (Hintergrund-Agents; eine Karte je Agent, Aufbau in admin.js AGENT_UI) ── -->
+  <div id="tab-agents" class="hidden">
+    <div id="agents-list"></div>
+  </div>
+
+  <!-- ── AI Skills (Prompts — gesperrt, je Bearbeiten/Speichern/Abbrechen) ── -->
+  <div id="tab-aiskills" class="hidden">
+    <div class="card">
+      <h2 data-i18n="adm.ai.skills_title">KI-Skills — Prompts</h2>
+      <p class="hint" data-i18n="adm.ai.skills_hint">Alle KI-Prompts der App. Jeder Prompt ist gesperrt — zum Ändern auf „Bearbeiten" klicken, dann „Speichern" (schreibt sofort) oder „Abbrechen" (verwirft die Änderung).</p>
+
+      <div class="skill" id="skill-classify_prompt">
+        <div class="skill-head">
+          <label for="ai-classify-prompt" data-i18n="adm.ai.classify_label">Verteil-Prompt</label>
+          <div class="skill-btns">
+            <button class="btn btn-ghost btn-sm" id="pe-classify_prompt" data-on-click="promptEdit('classify_prompt')" data-i18n="adm.ai.edit">✎ Bearbeiten</button>
+            <span class="skill-btns hidden" id="pa-classify_prompt">
+              <button class="btn btn-primary btn-sm" data-on-click="promptSave('classify_prompt')" data-i18n="adm.save">Speichern</button>
+              <button class="btn btn-ghost btn-sm" data-on-click="promptCancel('classify_prompt')" data-i18n="adm.ai.cancel">Abbrechen</button>
+            </span>
+          </div>
+        </div>
+        <textarea id="ai-classify-prompt" rows="12" style="min-height:180px;font-size:12px;" readonly></textarea>
+        <p class="hint" data-i18n="adm.ai.classify_hint">Platzhalter {role_lines} beibehalten — dort werden zur Laufzeit die passenden Mitarbeiter eingesetzt.</p>
+      </div>
+
+      <div class="skill" id="skill-dispatch_guide">
+        <div class="skill-head">
+          <label for="ai-dispatch-guide" data-i18n="adm.ai.dispatch_guide_label">Auto-Vergabe: Zuweisung & Gewichtung</label>
+          <div class="skill-btns">
+            <button class="btn btn-ghost btn-sm" id="pe-dispatch_guide" data-on-click="promptEdit('dispatch_guide')" data-i18n="adm.ai.edit">✎ Bearbeiten</button>
+            <span class="skill-btns hidden" id="pa-dispatch_guide">
+              <button class="btn btn-primary btn-sm" data-on-click="promptSave('dispatch_guide')" data-i18n="adm.save">Speichern</button>
+              <button class="btn btn-ghost btn-sm" data-on-click="promptCancel('dispatch_guide')" data-i18n="adm.ai.cancel">Abbrechen</button>
+            </span>
+          </div>
+        </div>
+        <textarea id="ai-dispatch-guide" rows="12" style="min-height:180px;font-size:12px;" readonly></textarea>
+        <p class="hint" data-i18n="adm.ai.dispatch_guide_hint">Leitlinie mit Prioritäten, WIE die KI Mitarbeiter verteilt (erst Skills, dann Auslastung, Priorität, Fairness, Team/Standort). Auslastung und Team/Standort je Kandidat werden automatisch eingespeist. Der exakte Stunden-Kapazitätscheck bleibt als Leitplanke bestehen.</p>
+      </div>
+
+      <div class="skill" id="skill-estimate_guide">
+        <div class="skill-head">
+          <label for="ai-estimate-guide" data-i18n="adm.ai.guide_label">Referenztabelle für die Schätzung</label>
+          <div class="skill-btns">
+            <button class="btn btn-ghost btn-sm" id="pe-estimate_guide" data-on-click="promptEdit('estimate_guide')" data-i18n="adm.ai.edit">✎ Bearbeiten</button>
+            <span class="skill-btns hidden" id="pa-estimate_guide">
+              <button class="btn btn-primary btn-sm" data-on-click="promptSave('estimate_guide')" data-i18n="adm.save">Speichern</button>
+              <button class="btn btn-ghost btn-sm" data-on-click="promptCancel('estimate_guide')" data-i18n="adm.ai.cancel">Abbrechen</button>
+            </span>
+          </div>
+        </div>
+        <textarea id="ai-estimate-guide" rows="10" style="min-height:150px;font-size:12px;" readonly></textarea>
+        <p class="hint" data-i18n="adm.ai.guide_hint">Vorgabe-Prompt für die KI-Aufwandsschätzung — hier laufend weitere Beispiele anfügen
+          (Format: Stunden — Beispiel, Beispiel, …). Ohne Vorgabe erfolgt keine Schätzung.</p>
+        <div class="hint" data-i18n="adm.ai.anchor_hint">Ein Anker pro Zeile: &lt;Stunden&gt; h — Beispiele…. Diese Tabelle geht 1:1 als Anker in den KI-Prompt — je konkreter eure Erfahrungswerte, desto besser die Schätzung.</div>
+      </div>
+
+      <div class="skill" id="skill-spellcheck_prompt">
+        <div class="skill-head">
+          <label for="ai-spellcheck-prompt" data-i18n="adm.ai.spellcheck_label">Prompt „KI speichern" (Rechtschreibkorrektur)</label>
+          <div class="skill-btns">
+            <button class="btn btn-ghost btn-sm" id="pe-spellcheck_prompt" data-on-click="promptEdit('spellcheck_prompt')" data-i18n="adm.ai.edit">✎ Bearbeiten</button>
+            <span class="skill-btns hidden" id="pa-spellcheck_prompt">
+              <button class="btn btn-primary btn-sm" data-on-click="promptSave('spellcheck_prompt')" data-i18n="adm.save">Speichern</button>
+              <button class="btn btn-ghost btn-sm" data-on-click="promptCancel('spellcheck_prompt')" data-i18n="adm.ai.cancel">Abbrechen</button>
+            </span>
+          </div>
+        </div>
+        <textarea id="ai-spellcheck-prompt" rows="6" style="min-height:100px;font-size:12px;" readonly></textarea>
+      </div>
+
+      <div class="skill" id="skill-time_text_prompt">
+        <div class="skill-head">
+          <label for="ai-time-text-prompt" data-i18n="adm.ai.timetext_label">Prompt für Zeiterfassungs-Texte („Speichern mit KI-Text")</label>
+          <div class="skill-btns">
+            <button class="btn btn-ghost btn-sm" id="pe-time_text_prompt" data-on-click="promptEdit('time_text_prompt')" data-i18n="adm.ai.edit">✎ Bearbeiten</button>
+            <span class="skill-btns hidden" id="pa-time_text_prompt">
+              <button class="btn btn-primary btn-sm" data-on-click="promptSave('time_text_prompt')" data-i18n="adm.save">Speichern</button>
+              <button class="btn btn-ghost btn-sm" data-on-click="promptCancel('time_text_prompt')" data-i18n="adm.ai.cancel">Abbrechen</button>
+            </span>
+          </div>
+        </div>
+        <textarea id="ai-time-text-prompt" rows="6" style="min-height:100px;font-size:12px;" readonly></textarea>
+        <p class="hint" data-i18n="adm.ai.timetext_hint">Regeln, nach denen die KI Leistungstexte der Zeiterfassung ausformuliert
+          (Rechtschreibung, kompakte Formulierung). Ohne Vorgabe ist die Funktion deaktiviert.</p>
+      </div>
+
+      <div class="skill" id="skill-step_activity_prompt">
+        <div class="skill-head">
+          <label for="ai-step-activity-prompt" data-i18n="adm.ai.stepact_label">Prompt: Nächster Schritt → Leistungstext</label>
+          <div class="skill-btns">
+            <button class="btn btn-ghost btn-sm" id="pe-step_activity_prompt" data-on-click="promptEdit('step_activity_prompt')" data-i18n="adm.ai.edit">✎ Bearbeiten</button>
+            <span class="skill-btns hidden" id="pa-step_activity_prompt">
+              <button class="btn btn-primary btn-sm" data-on-click="promptSave('step_activity_prompt')" data-i18n="adm.save">Speichern</button>
+              <button class="btn btn-ghost btn-sm" data-on-click="promptCancel('step_activity_prompt')" data-i18n="adm.ai.cancel">Abbrechen</button>
+            </span>
+          </div>
+        </div>
+        <textarea id="ai-step-activity-prompt" rows="6" style="min-height:100px;font-size:12px;" readonly></textarea>
+        <p class="hint" data-i18n="adm.ai.stepact_hint">Beim „✓⏱"-Buchen leitet die KI aus dem geplanten nächsten Schritt ab, was tatsächlich
+          getan wurde (Vergangenheitsform). Ohne Vorgabe wird der Schritt-Text unverändert übernommen.</p>
+      </div>
+
+      <div class="skill" id="skill-overbooking_review_prompt">
+        <div class="skill-head">
+          <label for="ai-overbook-prompt" data-i18n="adm.ai.overbook_label">overbook</label>
+          <div class="skill-btns">
+            <button class="btn btn-ghost btn-sm" id="pe-overbooking_review_prompt" data-on-click="promptEdit('overbooking_review_prompt')" data-i18n="adm.ai.edit">✎ Bearbeiten</button>
+            <span class="skill-btns hidden" id="pa-overbooking_review_prompt">
+              <button class="btn btn-primary btn-sm" data-on-click="promptSave('overbooking_review_prompt')" data-i18n="adm.save">Speichern</button>
+              <button class="btn btn-ghost btn-sm" data-on-click="promptCancel('overbooking_review_prompt')" data-i18n="adm.ai.cancel">Abbrechen</button>
+            </span>
+          </div>
+        </div>
+        <textarea id="ai-overbook-prompt" rows="8" style="min-height:130px;font-size:12px;" readonly></textarea>
+        <p class="hint" data-i18n="adm.ai.overbook_hint">Prüfregeln für Überbuchungs-Begründungen. Die KI entscheidet „ok“ (durchbuchen) oder „review“ (Projektleiter prüft).</p>
+      </div>
+
+      <div class="skill" id="skill-overbooking_signal_words">
+        <div class="skill-head">
+          <label for="ai-overbook-words" data-i18n="adm.ai.overbookwords_label">overbookwords</label>
+          <div class="skill-btns">
+            <button class="btn btn-ghost btn-sm" id="pe-overbooking_signal_words" data-on-click="promptEdit('overbooking_signal_words')" data-i18n="adm.ai.edit">✎ Bearbeiten</button>
+            <span class="skill-btns hidden" id="pa-overbooking_signal_words">
+              <button class="btn btn-primary btn-sm" data-on-click="promptSave('overbooking_signal_words')" data-i18n="adm.save">Speichern</button>
+              <button class="btn btn-ghost btn-sm" data-on-click="promptCancel('overbooking_signal_words')" data-i18n="adm.ai.cancel">Abbrechen</button>
+            </span>
+          </div>
+        </div>
+        <textarea id="ai-overbook-words" rows="2" style="min-height:50px;font-size:12px;" readonly></textarea>
+        <p class="hint" data-i18n="adm.ai.overbookwords_hint">Signalwörter, kommagetrennt: kommt eines in Begründung oder Buchungstext vor, entscheidet immer der Projektleiter.</p>
+      </div>
+
+      <div class="skill" id="skill-suggest_prompt">
+        <div class="skill-head">
+          <label for="ai-suggest-prompt" data-i18n="adm.ai.suggest_label">Prompt „Nächster Schritt"</label>
+          <div class="skill-btns">
+            <button class="btn btn-ghost btn-sm" id="pe-suggest_prompt" data-on-click="promptEdit('suggest_prompt')" data-i18n="adm.ai.edit">✎ Bearbeiten</button>
+            <span class="skill-btns hidden" id="pa-suggest_prompt">
+              <button class="btn btn-primary btn-sm" data-on-click="promptSave('suggest_prompt')" data-i18n="adm.save">Speichern</button>
+              <button class="btn btn-ghost btn-sm" data-on-click="promptCancel('suggest_prompt')" data-i18n="adm.ai.cancel">Abbrechen</button>
+            </span>
+          </div>
+        </div>
+        <textarea id="ai-suggest-prompt" rows="4" style="min-height:70px;font-size:12px;" readonly></textarea>
+      </div>
+
+      <div class="skill" id="skill-offer_prompt">
+        <div class="skill-head">
+          <label for="ai-offer-prompt" data-i18n="adm.ai.offer_label">Prompt „Auftrag einlesen: Angebot"</label>
+          <div class="skill-btns">
+            <button class="btn btn-ghost btn-sm" id="pe-offer_prompt" data-on-click="promptEdit('offer_prompt')" data-i18n="adm.ai.edit">✎ Bearbeiten</button>
+            <span class="skill-btns hidden" id="pa-offer_prompt">
+              <button class="btn btn-primary btn-sm" data-on-click="promptSave('offer_prompt')" data-i18n="adm.save">Speichern</button>
+              <button class="btn btn-ghost btn-sm" data-on-click="promptCancel('offer_prompt')" data-i18n="adm.ai.cancel">Abbrechen</button>
+            </span>
+          </div>
+        </div>
+        <textarea id="ai-offer-prompt" rows="8" style="min-height:130px;font-size:12px;" readonly></textarea>
+      </div>
+
+      <div class="skill" id="skill-agreement_prompt">
+        <div class="skill-head">
+          <label for="ai-agreement-prompt" data-i18n="adm.ai.agreement_label">Prompt „Auftrag einlesen: Absprachen"</label>
+          <div class="skill-btns">
+            <button class="btn btn-ghost btn-sm" id="pe-agreement_prompt" data-on-click="promptEdit('agreement_prompt')" data-i18n="adm.ai.edit">✎ Bearbeiten</button>
+            <span class="skill-btns hidden" id="pa-agreement_prompt">
+              <button class="btn btn-primary btn-sm" data-on-click="promptSave('agreement_prompt')" data-i18n="adm.save">Speichern</button>
+              <button class="btn btn-ghost btn-sm" data-on-click="promptCancel('agreement_prompt')" data-i18n="adm.ai.cancel">Abbrechen</button>
+            </span>
+          </div>
+        </div>
+        <textarea id="ai-agreement-prompt" rows="8" style="min-height:130px;font-size:12px;" readonly></textarea>
+      </div>
+
+      <div class="skill" id="skill-briefing_prompt">
+        <div class="skill-head">
+          <label for="ai-briefing-prompt" data-i18n="adm.ai.briefing_label">Prompt Wochenbriefing</label>
+          <div class="skill-btns">
+            <button class="btn btn-ghost btn-sm" id="pe-briefing_prompt" data-on-click="promptEdit('briefing_prompt')" data-i18n="adm.ai.edit">✎ Bearbeiten</button>
+            <span class="skill-btns hidden" id="pa-briefing_prompt">
+              <button class="btn btn-primary btn-sm" data-on-click="promptSave('briefing_prompt')" data-i18n="adm.save">Speichern</button>
+              <button class="btn btn-ghost btn-sm" data-on-click="promptCancel('briefing_prompt')" data-i18n="adm.ai.cancel">Abbrechen</button>
+            </span>
+          </div>
+        </div>
+        <textarea id="ai-briefing-prompt" rows="12" style="min-height:180px;font-size:12px;" readonly></textarea>
+      </div>
+
+      <details style="margin-top:10px;">
+        <summary style="cursor:pointer;font-weight:600;" data-i18n="adm.ai.bg_summary">Hintergrund-Prompts (Englisch — geben nur eine Zahl zurück)</summary>
+        <div class="hint" data-i18n="adm.ai.bg_hint">Diese Prompts erzeugen keinen für Benutzer sichtbaren Text (nur eine Auswahl-Nummer) und bleiben daher unabhängig von der Sprachwahl englisch.</div>
+
+        <div class="skill" id="skill-milestone_prompt" style="margin-top:10px;">
+          <div class="skill-head">
+            <label for="ai-milestone-prompt" data-i18n="adm.ai.milestone_prompt_label">Meilenstein-Zuordnung</label>
+            <div class="skill-btns">
+              <button class="btn btn-ghost btn-sm" id="pe-milestone_prompt" data-on-click="promptEdit('milestone_prompt')" data-i18n="adm.ai.edit">✎ Bearbeiten</button>
+              <span class="skill-btns hidden" id="pa-milestone_prompt">
+                <button class="btn btn-primary btn-sm" data-on-click="promptSave('milestone_prompt')" data-i18n="adm.save">Speichern</button>
+                <button class="btn btn-ghost btn-sm" data-on-click="promptCancel('milestone_prompt')" data-i18n="adm.ai.cancel">Abbrechen</button>
+              </span>
+            </div>
+          </div>
+          <textarea id="ai-milestone-prompt" rows="7" style="min-height:100px;font-size:12px;" readonly></textarea>
+        </div>
+
+        <div class="skill" id="skill-estimate_prompt">
+          <div class="skill-head">
+            <label for="ai-estimate-prompt" data-i18n="adm.ai.estimate_prompt_label">Aufwandsschätzung</label>
+            <div class="skill-btns">
+              <button class="btn btn-ghost btn-sm" id="pe-estimate_prompt" data-on-click="promptEdit('estimate_prompt')" data-i18n="adm.ai.edit">✎ Bearbeiten</button>
+              <span class="skill-btns hidden" id="pa-estimate_prompt">
+                <button class="btn btn-primary btn-sm" data-on-click="promptSave('estimate_prompt')" data-i18n="adm.save">Speichern</button>
+                <button class="btn btn-ghost btn-sm" data-on-click="promptCancel('estimate_prompt')" data-i18n="adm.ai.cancel">Abbrechen</button>
+              </span>
+            </div>
+          </div>
+          <textarea id="ai-estimate-prompt" rows="5" style="min-height:80px;font-size:12px;" readonly></textarea>
+        </div>
+
+        <div class="skill" id="skill-tasktype_prompt">
+          <div class="skill-head">
+            <label for="ai-tasktype-prompt" data-i18n="adm.ai.tasktype_prompt_label">Aufgabentyp-Zuordnung</label>
+            <div class="skill-btns">
+              <button class="btn btn-ghost btn-sm" id="pe-tasktype_prompt" data-on-click="promptEdit('tasktype_prompt')" data-i18n="adm.ai.edit">✎ Bearbeiten</button>
+              <span class="skill-btns hidden" id="pa-tasktype_prompt">
+                <button class="btn btn-primary btn-sm" data-on-click="promptSave('tasktype_prompt')" data-i18n="adm.save">Speichern</button>
+                <button class="btn btn-ghost btn-sm" data-on-click="promptCancel('tasktype_prompt')" data-i18n="adm.ai.cancel">Abbrechen</button>
+              </span>
+            </div>
+          </div>
+          <textarea id="ai-tasktype-prompt" rows="4" style="min-height:70px;font-size:12px;" readonly></textarea>
+        </div>
+
+        <div class="skill" id="skill-intake_prompt" style="margin-bottom:0;">
+          <div class="skill-head">
+            <label for="ai-intake-prompt" data-i18n="adm.ai.intake_prompt_label">Aufgabe aus Freitext (Intake)</label>
+            <div class="skill-btns">
+              <button class="btn btn-ghost btn-sm" id="pe-intake_prompt" data-on-click="promptEdit('intake_prompt')" data-i18n="adm.ai.edit">✎ Bearbeiten</button>
+              <span class="skill-btns hidden" id="pa-intake_prompt">
+                <button class="btn btn-primary btn-sm" data-on-click="promptSave('intake_prompt')" data-i18n="adm.save">Speichern</button>
+                <button class="btn btn-ghost btn-sm" data-on-click="promptCancel('intake_prompt')" data-i18n="adm.ai.cancel">Abbrechen</button>
+              </span>
+            </div>
+          </div>
+          <textarea id="ai-intake-prompt" rows="8" style="min-height:120px;font-size:12px;" readonly></textarea>
+        </div>
+      </details>
+
+      <div style="margin-top:16px;padding:12px;border:1px solid var(--border,#d0cfcd);border-radius:8px;">
+        <label for="prompt-lang" data-i18n="adm.ai.preset_lang_label">Prompt-Standardsprache</label>
+        <select id="prompt-lang" style="max-width:220px;">
+          <option value="de">Deutsch</option>
+          <option value="en">English</option>
+        </select>
+        <p class="hint" data-i18n="adm.ai.preset_hint">Setzt ALLE sichtbaren Prompts (inkl. Meilenstein-Vorlage) auf die Standardvorlage der gewählten Sprache zurück. Eigene Änderungen gehen dabei verloren. Hintergrund-Prompts bleiben englisch.</p>
+        <div class="actions">
+          <button class="btn btn-ghost" data-on-click="resetPrompts()" data-i18n="adm.ai.reset_prompts">Alle Prompts auf Standard zurücksetzen</button>
+        </div>
+      </div>
+      <div class="msg" id="aiskills-msg"></div>
+    </div>
+  </div>
+
+  <!-- ── Meilenstein-Vorlage ── -->
+  <div id="tab-projects" class="hidden">
+    <div class="card">
+      <h2 data-i18n="adm.ms.title">Projektvorlagen</h2>
+      <div class="actions" style="gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:8px;">
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;"><span data-i18n="adm.ms.edit_template">Vorlage bearbeiten</span>
+          <select id="ms-tpl-which" data-on-change="loadMilestoneTemplate()">
+            <option value="it" data-i18n="adm.ms.tpl_it">IT-Einführung</option>
+            <option value="general" data-i18n="adm.ms.tpl_general">Allgemein</option>
+          </select></label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;"><span data-i18n="adm.ms.default">Standard für neue Projekte</span>
+          <select id="ms-tpl-default" data-on-change="saveTemplateDefault(this.value)">
+            <option value="it" data-i18n="adm.ms.tpl_it">IT-Einführung</option>
+            <option value="general" data-i18n="adm.ms.tpl_general">Allgemein</option>
+            <option value="empty" data-i18n="adm.ms.tpl_empty">Leer (ohne Meilensteine)</option>
+          </select></label>
+      </div>
+      <p class="hint" data-i18n="adm.ms.hint">Beim Anlegen eines Projekts wählst du eine Vorlage; ihre Meilensteine werden
+        übernommen. Projekte, die automatisch entstehen (Import, Schnittstellen), bekommen den Standard.
+        Die Stichwörter und die Beschreibung nutzt die KI, um Aufgaben automatisch dem
+        passenden Meilenstein zuzuordnen — je konkreter, desto treffsicherer.</p>
+      <div id="ms-tpl-list" style="margin-top:10px;"></div>
+      <div class="actions" style="margin-top:8px;">
+        <button class="btn btn-ghost" data-on-click="msTplAdd()" data-i18n="adm.ms.add">+ Meilenstein hinzufügen</button>
+      </div>
+      <div class="actions actions-end">
+        <button class="btn btn-primary" data-on-click="saveMilestoneTemplate()" data-i18n="adm.save">Speichern</button>
+      </div>
+      <div class="msg" id="ms-tpl-msg"></div>
+    </div>
+    <div class="card" data-help="admin.system.projects">
+      <h2 data-i18n="adm.proj.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4"/><path d="M4 4h13l-2 4 2 4H4"/></svg> Projekte — Fristen aus Meilensteinen</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.proj.hint">Bekommt eine Aufgabe ohne Frist einen Meilenstein
+        zugeordnet — von Hand oder durch die KI —, übernimmt sie dessen Termin. Wird ein Meilenstein neu datiert,
+        erhalten seine Aufgaben ohne Frist den neuen Termin. Gesetzte Fristen bleiben immer unverändert.</p>
+      <label style="display:flex;align-items:center;gap:8px;">
+        <input type="checkbox" id="milestone-due-inherit" style="width:auto;">
+        <span data-i18n="adm.proj.inherit_label">Frist aus dem Meilenstein übernehmen</span>
+      </label>
+      <div class="actions actions-end">
+        <button class="btn btn-primary" data-on-click="saveProjectSettings()" data-i18n="adm.save">Speichern</button>
+      </div>
+      <div class="msg" id="project-settings-msg"></div>
+    </div>
+    <div class="card" data-help="admin.system.tickets">
+      <h2 data-i18n="adm.tn.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg> Nummern — interner Nummernkreis</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.tn.hint">
+        Für den Betrieb ohne externes Ticketsystem: intern erzeugte Aufgaben (manuell, App,
+        Excel-Import) erhalten automatisch eine fortlaufende Nummer. Aufgaben, die über eine Schnittstelle
+        (Ingest, HubSpot) mit eigener Nummer kommen, bleiben unberührt.
+      </p>
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+        <input type="checkbox" id="tn-enabled" style="width:auto;" data-on-change="_renderTicketPreview()">
+        <span data-i18n="adm.tn.enable">Eigenen Nummernkreis verwenden</span>
+      </label>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;">
+        <div>
+          <label for="tn-prefix" data-i18n="adm.tn.prefix">Präfix (optional)</label>
+          <input type="text" id="tn-prefix" maxlength="16" placeholder="z.B. SV-" data-i18n-ph="adm.tn.prefix_ph" style="width:120px;" data-on-input="_renderTicketPreview()">
+        </div>
+        <div>
+          <label for="tn-next" data-i18n="adm.tn.next">Nächste Nummer</label>
+          <input type="number" id="tn-next" min="0" step="1" value="1000" style="width:130px;" data-on-input="_renderTicketPreview()">
+        </div>
+        <div>
+          <label for="tn-padding" data-i18n="adm.tn.padding">Stellen (Nullauffüllung)</label>
+          <input type="number" id="tn-padding" min="0" max="12" step="1" value="0" style="width:110px;" data-on-input="_renderTicketPreview()">
+        </div>
+      </div>
+      <p class="hint" style="margin:12px 0 4px;"><span data-i18n="adm.tn.preview">Vorschau nächste Nummer: </span><strong id="tn-preview">—</strong></p>
+      <p class="hint" style="margin:0 0 14px;" data-i18n="adm.tn.note">Hinweis: Wird die nächste Nummer unter bereits vergebene Nummern gesetzt, können Dubletten entstehen. 0&nbsp;Stellen = keine Nullauffüllung.</p>
+      <div class="actions actions-end">
+        <button class="btn btn-primary" data-on-click="saveTicketSettings()" data-i18n="adm.save">Speichern</button>
+      </div>
+      <div class="msg" id="ticket-settings-msg"></div>
+    </div>
+    <div class="card" data-help="admin.system.overdue">
+      <h2 data-i18n="adm.org.overdue_title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-10 5L2 7"/></svg> Erinnerung an überfällige Aufgaben</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.org.overdue_hint">Ist die Erinnerung eingeschaltet, erscheint beim Öffnen
+        des Boards einmal täglich ein Hinweis auf überfällige Aufgaben, der Statusmails im Mail-Client
+        vorbereitet. Ausgeschaltet entfällt der Hinweis; Überfälligkeitsmails startet man dann über
+        ☰ → Status-Mail an Mitarbeiter.</p>
+      <label style="display:flex;align-items:center;gap:8px;">
+        <input type="checkbox" id="overdue-remind-enabled" style="width:auto;">
+        <span data-i18n="adm.org.overdue_label">Beim Öffnen des Boards an überfällige Aufgaben erinnern</span>
+      </label>
+      <div class="actions actions-end">
+        <button class="btn btn-primary" data-on-click="saveReminderSettings()" data-i18n="adm.save">Speichern</button>
+      </div>
+      <div class="msg" id="reminder-settings-msg"></div>
+    </div>
+  </div>
+
+  <!-- ── Schnittstellen (API + HubSpot + CSV-Vorlage) ── -->
+  <div id="tab-hubspot" class="hidden">
+
+    <!-- ─ 0 · Stammdaten-Führung ─ -->
+    <div class="section-head" data-i18n="adm.md.head">0 · Stammdaten-Führung</div>
+    <div class="card" data-help="admin.masterdata">
+      <h2 data-i18n="adm.md.title">Führendes System für Kundenstammdaten</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.md.hint">
+        Legt fest, welches System Kundennummern/externe Referenzen vergibt. Ist ein
+        externes System gesetzt, kann im Board keine Kundennummer bzw. externe
+        Referenz mehr von Hand eingetragen werden — rein interne Neuanlagen (ohne
+        Referenz) bleiben möglich, verlangen dann aber eine bewusste Bestätigung.
+      </p>
+      <label for="md-system" data-i18n="adm.md.system_label">Führendes System</label>
+      <select id="md-system" style="max-width:340px;">
+        <option value="none" data-i18n="adm.md.system_none">Keines (frei editierbar)</option>
+        <option value="erp" data-i18n="adm.md.system_erp">ERP / Ticketsystem (Push)</option>
+        <option value="hubspot" data-i18n="adm.md.system_hubspot">HubSpot</option>
+      </select>
+      <div class="actions actions-end">
+        <button class="btn btn-primary" data-on-click="saveMasterDataSettings()" data-i18n="adm.save">Speichern</button>
+      </div>
+      <div class="msg" id="md-msg"></div>
+    </div>
+
+    <!-- ─ 1 · API ─ -->
+    <div class="section-head" data-i18n="adm.api.head1">1 · API — ERP / Ticketsystem (Push)</div>
+    <div class="card" data-help="admin.ingest">
+      <h2 data-i18n="adm.api.sw_title">Schnittstellen-Schalter</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.api.sw_hint">
+        Jede Richtung der Ticketsystem-Schnittstelle lässt sich einzeln aktivieren.
+        Details für die Gegenseite: API_INGEST.md.
+      </p>
+      <div id="ig-dups" class="warn-note hidden" role="status" style="margin-bottom:12px;"></div>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+        <input type="checkbox" id="ig-enabled" style="width:auto;">
+        <span data-i18n="adm.api.ig_enabled">Neuanlage aktiv — Quellsystem darf neue Tickets pushen (POST /api/ingest/tickets)</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:8px;">
+        <input type="checkbox" id="ig-updates" style="width:auto;">
+        <span data-i18n="adm.api.ig_updates">Updates aktiv — Quellsystem darf bekannte Tickets aktualisieren (mode=upsert)</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:8px;">
+        <input type="checkbox" id="ig-status" style="width:auto;">
+        <span data-i18n="adm.api.ig_status">Statusrückgabe aktiv — Quellsystem darf Board-Status abholen (GET /api/ingest/status)</span>
+      </label>
+      <label for="ig-close" data-i18n="adm.api.close_label">Wenn das Quellsystem ein Ticket schließt</label>
+      <select id="ig-close" style="max-width:340px;">
+        <option value="mark" data-i18n="adm.api.close_mark">Nur markieren („im Quellsystem geschlossen")</option>
+        <option value="done" data-i18n="adm.api.close_done">Aufgabe automatisch auf „Erledigt" setzen</option>
+      </select>
+      <div class="actions actions-end">
+        <button class="btn btn-primary" data-on-click="saveIngestSettings()" data-i18n="adm.save">Speichern</button>
+      </div>
+      <div class="msg" id="ig-msg"></div>
+    </div>
+    <div class="card" data-help="admin.ingest">
+      <h2 data-i18n="adm.api.keys_title">API-Schlüssel für die ERP-/Ticketsystem-Schnittstelle</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.api.keys_hint">
+        Das externe System sendet Tickets per POST /api/ingest/tickets mit Header
+        X-API-Key. Neue Tickets landen in der Spalte „Eingang".
+      </p>
+      <table id="keys-table"></table>
+    </div>
+    <div class="card" data-help="admin.ingest">
+      <h2 data-i18n="adm.api.newkey_title">Neuen Schlüssel erstellen</h2>
+      <label for="nk-name" data-i18n="adm.api.newkey_label">Bezeichnung (z.B. „ERP“ oder „Ticketsystem“)</label>
+      <input id="nk-name" autocomplete="off">
+      <label for="nk-scope" data-i18n="adm.api.scope_label">Verwendung</label>
+      <select id="nk-scope">
+        <option value="ingest" data-i18n="adm.api.scope_ingest">ERP-Schnittstelle (Push)</option>
+        <option value="mcp-read" data-i18n="adm.api.scope_mcp_read">MCP — nur lesen</option>
+        <option value="mcp-write" data-i18n="adm.api.scope_mcp_write">MCP — lesen &amp; schreiben</option>
+      </select>
+      <div class="actions actions-end">
+        <button class="btn btn-primary" data-on-click="createApiKey()" data-i18n="adm.api.newkey_btn">Schlüssel erstellen</button>
+      </div>
+      <div class="token-box hidden" id="token-box"></div>
+      <div class="msg" id="keys-msg"></div>
+    </div>
+    <div class="card" data-help="admin.mcp">
+      <h2 data-i18n="adm.mcp.title">MCP-Schnittstelle (für KI-Agenten)</h2>
+      <p class="hint" style="margin-bottom:0;" data-i18n="adm.mcp.hint">
+        KI-Clients (z. B. Claude Desktop/Code) können das Board über die MCP-Schnittstelle
+        lesen und pflegen — Endpoint POST /mcp, Authentifizierung mit demselben X-API-Key wie
+        oben. Anbindung: claude mcp add --transport http dispatcher https://&lt;host&gt;:5443/mcp
+        --header "X-API-Key: &lt;Schlüssel&gt;". Details siehe MCP.md.
+      </p>
+    </div>
+
+    <!-- ─ 2 · HubSpot ─ -->
+    <!-- Badge separat, weil applyI18n bei data-i18n nur den ersten Textknoten ersetzt -->
+    <div class="section-head">
+      <span data-i18n="adm.api.head2">2 · HubSpot (Pull)</span>
+      <span class="badge badge-trial" data-i18n="adm.if.trial_tag"
+            data-i18n-title="adm.if.trial_hint"
+            title="Diese Funktion ist noch in Erprobung — Verhalten und Optionen können sich ändern.">In Erprobung</span>
+    </div>
+    <div class="card" data-help="admin.hubspot.pull">
+      <h2 data-i18n="adm.hs.title">HubSpot-Anbindung (Pull — ohne Plugin)</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.hs.hint">
+        Es wird keine Marketplace-App benötigt: In HubSpot unter
+        Einstellungen → Integrationen → Private Apps eine Private App anlegen mit den Scopes
+        crm.objects.tickets.read, crm.objects.companies.read,
+        crm.objects.owners.read, crm.objects.contacts.read — und das Token (pat-…) hier eintragen.
+        Der Dispatcher holt neue Tickets dann zyklisch selbst ab; Tickets mit HubSpot-Besitzer landen
+        direkt in dessen Spalte (Abgleich über „CRM/ERP-Benutzername" bzw. E-Mail im Mitarbeiterstamm).
+      </p>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+        <input type="checkbox" id="hs-enabled" style="width:auto;"> <span data-i18n="adm.hs.enabled">Automatische Synchronisation aktiv</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:6px;">
+        <input type="checkbox" id="hs-updates" style="width:auto;"> <span data-i18n="adm.hs.updates">Änderungen an bereits importierten Tickets mit nachziehen</span>
+      </label>
+      <div class="hint" data-i18n="adm.hs.updates_hint" style="margin:2px 0 8px 26px;">HubSpot führt Titel, Beschreibung, Priorität, Firma und den Geschlossen-Status; Spalte, Board-Status und nächster Schritt bleiben im Board. Aktualisiert werden nur Tickets, die hier schon existieren — nie neu angelegt. Das Einschalten beginnt ab jetzt, nichts wird rückwirkend überschrieben.</div>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:6px;">
+        <input type="checkbox" id="hs-customers-enabled" style="width:auto;"> <span data-i18n="adm.hs.customers">Firmen (→ Kunden) und ihre Ansprechpartner abgleichen</span>
+      </label>
+      <div class="hint" data-i18n="adm.hs.customers_hint" style="margin:2px 0 8px 26px;">Übernimmt HubSpot-Firmen (Name, Anschrift, Telefon, Webseite) als Kunden und deren Ansprechpartner — über dieselbe Feld-Hoheit wie die ERP-Schnittstelle (externe Referenz überschreibt, manuell Gepflegtes bleibt unberührt, nichts wird gelöscht). Erstlauf holt den vollständigen Firmenbestand.</div>
+      <div class="hint" id="hs-customers-last-sync" style="margin:2px 0 8px 26px;"></div>
+      <label for="hs-token" data-i18n="adm.hs.token">Zugangsschlüssel der Private App (Token)</label>
+      <input id="hs-token" type="password" placeholder="pat-… (leer lassen = unverändert)" data-i18n-ph="adm.hs.token_ph" autocomplete="new-password">
+      <label for="hs-interval" data-i18n="adm.hs.interval">Abfrage-Intervall (Sekunden, min. 60)</label>
+      <input id="hs-interval" type="number" min="60" max="86400" style="max-width:140px;">
+      <div class="hint" id="hs-last-sync" style="margin-top:10px;"></div>
+      <div class="hint" id="hs-last-result" style="margin-top:4px;"></div>
+      <div class="actions actions-end">
+        <button class="btn btn-ghost" id="btn-hs-test" data-on-click="testHubspot()" data-i18n="adm.hs.test">Verbindung testen</button>
+        <button class="btn btn-ghost" id="btn-hs-sync" data-on-click="syncHubspot()" data-i18n="adm.hs.sync">Jetzt synchronisieren</button>
+        <div class="spacer"></div>
+        <button class="btn btn-primary" data-on-click="saveHubspot()" data-i18n="adm.save">Speichern</button>
+      </div>
+      <div class="msg" id="hs-msg"></div>
+    </div>
+
+    <!-- ─ 3 · CSV-Vorlage ─ -->
+    <div class="section-head" data-i18n="adm.api.head3">3 · CSV-Vorlage für den manuellen Import</div>
+    <div class="card">
+      <h2 data-i18n="adm.csv.title">Import-Vorlage herunterladen</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.csv.hint">
+        Vorlage im Format des manuellen Aufgabenimports (☰ → Aufgabenimport): Semikolon-getrennt,
+        UTF-8, erste Zeile = Überschriften. Die Datei ist mit 5 Demo-Datensätzen vorbelegt —
+        Demozeilen ersetzen und über den Aufgabenimport hochladen. Spalten:
+        Titel (Pflicht), Kunde, Ticketnr., Projekt, Beschreibung, Frist (TT.MM.JJJJ),
+        Priorität (Niedrig/Mittel/Hoch/Kritisch), Aufwand (h).
+      </p>
+      <div class="actions">
+        <button class="btn btn-primary" data-on-click="downloadImportTemplate()" data-i18n="adm.csv.download"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>CSV-Vorlage herunterladen</button>
+      </div>
+      <div class="msg" id="csvtpl-msg"></div>
+    </div>
+
+    <!-- ─ 4 · Outlook-Add-in ─ -->
+    <div class="section-head">
+      <span data-i18n="adm.api.head4">4 · Outlook-Add-in (E-Mail → Aufgabe)</span>
+      <span class="badge badge-trial" data-i18n="adm.if.trial_tag"
+            data-i18n-title="adm.if.trial_hint"
+            title="Diese Funktion ist noch in Erprobung — Verhalten und Optionen können sich ändern.">In Erprobung</span>
+    </div>
+    <div class="card" data-help="admin.outlook">
+      <h2 data-i18n="adm.ol.title">Outlook-Add-in</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.ol.hint">
+        Mit dem Add-in wird eine geöffnete E-Mail per Klick zur Aufgabe — wahlweise direkt beim
+        angemeldeten Mitarbeiter oder im Eingang. Gehört die Mail zu einer bestehenden Aufgabe
+        (Nummer im Betreff oder derselbe Mail-Verlauf), bietet das Add-in an, sie dort als
+        Kommentar anzuhängen. Der Kunde wird aus der Absender-Domain, einer Kundennummer oder dem
+        Kundennamen im Text abgeleitet; bei weitergeleiteten Mails zählt der Originalabsender,
+        bei gesendeten Mails der Empfänger.
+      </p>
+      <div id="ol-status" class="warn-note hidden" style="margin-bottom:12px;"></div>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+        <input type="checkbox" id="ol-enabled" style="width:auto;"> <span data-i18n="adm.ol.enabled">Schnittstelle aktiv</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:8px;">
+        <input type="checkbox" id="ol-learn" style="width:auto;"> <span data-i18n="adm.ol.learn">Absender-Domain lernen, wenn der Kunde von Hand gesetzt wird</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:8px;">
+        <input type="checkbox" id="ol-ai" style="width:auto;"> <span data-i18n="adm.ol.ai">KI-Rückfall für die Kundenerkennung (wenn Domain und Namensähnlichkeit nichts finden)</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:8px;">
+        <input type="checkbox" id="ol-classify" style="width:auto;"> <span data-i18n="adm.ol.classify">Sofort per KI-Vorschlag vorbelegen (sonst über die Auto-Verteilung im Board)</span>
+      </label>
+      <label for="ol-public-url" data-i18n="adm.ol.public_url">Öffentliche Adresse dieser Installation (für die Installationsdatei)</label>
+      <input type="url" id="ol-public-url" placeholder="https://dispatch.meinefirma.de">
+      <p class="hint" data-i18n="adm.ol.public_url_hint">
+        Unter dieser Adresse erreicht Outlook den Aufgabenbereich. Sie muss von außen
+        erreichbar sein und ein gültiges Zertifikat haben — selbstsignierte lehnt Outlook ab.
+      </p>
+      <label for="ol-internal" data-i18n="adm.ol.internal">Eigene Domains (kommagetrennt) — interne Absender lösen die Suche nach dem Originalabsender aus und werden nie einem Kunden zugeordnet</label>
+      <textarea id="ol-internal" rows="2" style="font-family:ui-monospace,monospace;font-size:12px;"></textarea>
+      <p class="hint" id="ol-employee-domains"></p>
+      <label for="ol-blocklist" data-i18n="adm.ol.blocklist">Gesperrte Domains (Freemailer, Lieferanten, Partner) — hinter ihnen wird nie ein Kunde gesucht</label>
+      <textarea id="ol-blocklist" rows="3" style="font-family:ui-monospace,monospace;font-size:12px;"></textarea>
+      <label for="ol-ambiguous" data-i18n="adm.ol.ambiguous">Mehrdeutige Domains (Systemhaus, Konzern) — werden weder zugeordnet noch gelernt</label>
+      <textarea id="ol-ambiguous" rows="2" style="font-family:ui-monospace,monospace;font-size:12px;"></textarea>
+      <p class="hint" data-i18n="adm.ol.ambiguous_hint">
+        Das Lernen trägt eine Domain hier selbst ein, wenn sie innerhalb von 90 Tagen
+        unterschiedlichen Kunden zugeordnet wird. Gelernt wird erst bei der zweiten gleichen
+        Zuordnung; jeder Schritt steht im Verlauf des Kunden (Stammdaten → Kunden).
+      </p>
+      <div class="actions actions-end">
+        <button class="btn" data-on-click="downloadOutlookPackage()" data-i18n="adm.ol.download"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Installationsdatei herunterladen (XML)</button>
+        <div class="spacer"></div>
+        <button class="btn btn-primary" data-on-click="saveOutlook()" data-i18n="adm.save">Speichern</button>
+      </div>
+      <p class="hint" data-i18n="adm.ol.download_hint">
+        Eine Datei je Installation — die Adresse steht fest darin. In Firmen lädt die IT sie einmal im Microsoft 365 Admin Center hoch; ohne Firmenzugang fügst du sie selbst über https://aka.ms/olksideload hinzu. Ändert sich die Adresse, die neue Datei als Update hochladen (die Paketversion steigt automatisch).
+      </p>
+      <p class="hint" id="ol-stats"></p>
+      <div class="msg" id="ol-msg"></div>
+    </div>
+    <div class="card" data-help="admin.outlook.devices">
+      <h2 data-i18n="adm.ol.devices">Verbundene Geräte</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.ol.devices_hint">
+        Jede Anmeldung im Add-in hinterlegt ein persönliches Zugriffstoken. Es verfällt nach
+        90 Tagen ohne Nutzung, bei einem Passwortwechsel und beim Widerrufen — danach meldet sich
+        der Benutzer im Add-in neu an.
+      </p>
+      <table id="ol-tokens"></table>
+      <div class="msg" id="ol-tokens-msg"></div>
+    </div>
+
+    <details class="apidoc-fold" data-help="admin.apidoc">
+      <summary class="section-head" data-i18n="adm.api.head5">5 · API-Dokumentation</summary>
+      <div class="card">
+        <p class="hint" style="margin-bottom:12px;">
+          <span data-i18n="adm.doc.hint">Vollständige Schnittstellen-Doku für die Absender-Seite (ERP, Ticketsystem oder andere Drittsysteme):
+          Tickets anlegen, Statusaustausch, Zeiterfassungs-Export. Der angezeigte Stand
+          gehört immer zur laufenden App-Version.</span> <span id="apidoc-mtime"></span>
+        </p>
+        <div class="actions" style="margin-bottom:16px;">
+          <button class="btn btn-primary" data-on-click="downloadApiDoc()" data-i18n="adm.doc.download"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Als Markdown herunterladen</button>
+        </div>
+        <div id="apidoc-content" class="apidoc"><p class="hint" data-i18n="adm.doc.loading">Lade Dokumentation …</p></div>
+      </div>
+    </details>
+  </div>
+
+  <!-- ── Auswertung ── -->
+  <div id="tab-report" class="hidden">
+    <div class="card">
+      <h2 data-i18n="adm.rep.title">Aufgaben-Anlagen</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.rep.hint">
+        Wer hat wie viele Aufgaben angelegt — nach Benutzer bzw. Quelle und Weg
+        (Web, iOS-App, Excel-Import, ERP, HubSpot). Archivierte Aufgaben zählen mit;
+        gelöschte Aufgaben verschwinden aus der Statistik.
+      </p>
+      <label for="report-days" data-i18n="adm.rep.period">Zeitraum</label>
+      <select id="report-days" style="max-width:220px;" data-on-change="loadReport()">
+        <option value="7" data-i18n="adm.rep.d7">Letzte 7 Tage</option>
+        <option value="30" selected data-i18n="adm.rep.d30">Letzte 30 Tage</option>
+        <option value="90" data-i18n="adm.rep.d90">Letzte 90 Tage</option>
+        <option value="365" data-i18n="adm.rep.d365">Letzte 12 Monate</option>
+      </select>
+      <table id="report-summary" style="margin-top:14px;"></table>
+      <div class="msg" id="report-msg"></div>
+    </div>
+    <div class="card">
+      <h2 data-i18n="adm.rep.recent">Letzte Anlagen</h2>
+      <table id="report-recent"></table>
+    </div>
+  </div>
+
+  <!-- ── Datenbank: Sicherung, Konfiguration, Rohdaten ── -->
+  <div id="tab-backup" class="hidden">
+
+    <!-- ─ 1 · Sicherungen ─ -->
+    <div class="section-head" data-i18n="adm.bk.head">1 · Sicherungen</div>
+    <div class="card">
+      <h2 data-i18n="adm.bk.title">Datenbank sichern &amp; zurücksichern</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.bk.hint">
+        Jede Nacht entsteht automatisch ein Stand. Zusätzlich lässt sich hier jederzeit
+        von Hand sichern, herunterladen und zurücksichern.
+      </p>
+      <div id="bk-no-offsite" class="warn-note hidden" role="status" style="margin-bottom:10px;">
+        <span class="badge" data-i18n="adm.bk.no_off_tag">Nur auf diesem Server</span>
+        <span data-i18n="adm.bk.no_off">Alle Sicherungen liegen im selben Speicher wie die Datenbank. Fällt der Server aus, sind sie mit weg. Richte unten eine Kopie an einen externen Speicher oder einen Abruf-Schlüssel ein.</span>
+      </div>
+      <div class="warn-note">
+        <span class="badge" data-i18n="adm.bk.warn_tag">Achtung</span>
+        <span data-i18n="adm.bk.warn">Zurücksichern ersetzt den gesamten Datenbestand.
+          Vom aktuellen Stand wird vorher automatisch eine Sicherheitskopie angelegt.
+          Danach wirst du abgemeldet.</span>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" data-on-click="createBackup()" data-i18n="adm.bk.create">Sicherung jetzt erstellen</button>
+        <button class="btn btn-ghost" data-on-click="pickRestoreFile()" data-i18n="adm.bk.upload">Sicherung hochladen &amp; zurücksichern</button>
+        <input type="file" id="restore-file" accept=".db,.enc" style="display:none;" data-on-change="_restoreFileSelected(this)">
+      </div>
+      <div style="overflow-x:auto;margin-top:14px;">
+        <table id="backup-list"></table>
+      </div>
+      <p class="hint" id="backup-keep" style="margin-top:10px;"></p>
+      <p class="hint" id="backup-files"></p>
+      <div class="msg" id="backup-msg"></div>
+    </div>
+
+
+    <!-- ─ 2 · Kopie an externen Speicher ─ -->
+    <div class="section-head" data-i18n="adm.off.head">2 · Kopie an einen externen Speicher</div>
+    <div class="card" data-help="admin.backup.offsite">
+      <h2 data-i18n="adm.off.title">Sicherungen automatisch außer Haus ablegen</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.off.hint">
+        Liegt die Sicherung nur auf dem Server selbst, geht sie bei einem Serverausfall mit der Datenbank
+        verloren. Hier lässt sich ein zweiter Speicherort eintragen: Jede neue Sicherung (nächtlich und
+        von Hand) wird dorthin kopiert. Wahlweise verschlüsselt — die Sicherung enthält Passwort-Hashes
+        und Zugangsschlüssel.
+      </p>
+      <details class="apidoc-fold" style="margin-bottom:14px;">
+        <summary data-i18n="adm.off.examples">Was trage ich ein? Beispiele</summary>
+        <div class="hint" style="margin-top:8px;">
+          <div data-i18n="adm.off.ex_dav">WebDAV — Nextcloud/ownCloud: https://cloud.firma.de/remote.php/dav/files/BENUTZER/ (am besten mit einem App-Passwort). Hetzner Storage Box, Synology, QNAP, Strato HiDrive u. a. bieten ebenfalls WebDAV.</div>
+          <div data-i18n="adm.off.ex_s3" style="margin-top:6px;">S3 — AWS S3, Backblaze B2, Wasabi, Hetzner Object Storage, MinIO u. a. Bei Nicht-AWS-Anbietern die Endpunkt-Adresse des Anbieters angeben (z. B. https://s3.eu-central-003.backblazeb2.com), dazu Bucket, Region und Zugriffsschlüssel.</div>
+          <div data-i18n="adm.off.ex_sftp" style="margin-top:6px;">SFTP — jeder Server mit SSH-Zugang (Linux-Server, NAS, Hetzner Storage Box Port 23). Anmeldung per Passwort oder privatem Schlüssel.</div>
+          <div data-i18n="adm.off.ex_cloud" style="margin-top:6px;">OneDrive, Google Drive, Dropbox: werden nicht direkt unterstützt (sie verlangen eine eigene Entwickler-App je Installation). Weg dorthin: Abruf-Schnittstelle (Abschnitt 3) oder ein eingebundener Ordner — siehe Handbuch „Datensicherung".</div>
+        </div>
+      </details>
+
+      <label class="check-row" style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
+        <input type="checkbox" id="off-enabled" style="width:auto;"> <span data-i18n="adm.off.enabled">Jede neue Sicherung automatisch an den externen Speicher übertragen</span>
+      </label>
+
+      <label for="off-type" data-i18n="adm.off.type">Speichertyp</label>
+      <select id="off-type" data-on-change="offTypeChanged()">
+        <option value="">—</option>
+        <option value="webdav">WebDAV (Nextcloud, NAS, Storage Box …)</option>
+        <option value="s3">S3 (AWS, Backblaze, Wasabi, MinIO …)</option>
+        <option value="sftp">SFTP (SSH-Server)</option>
+      </select>
+
+      <div id="off-f-url">
+        <label for="off-url" id="off-url-label">Adresse</label>
+        <input id="off-url" type="text" autocomplete="off">
+      </div>
+      <div id="off-f-port" class="hidden">
+        <label for="off-port" data-i18n="adm.off.port">Port (leer = 22)</label>
+        <input id="off-port" type="number" min="1" max="65535" style="max-width:140px;">
+      </div>
+      <div id="off-f-bucket" class="hidden">
+        <label for="off-bucket" data-i18n="adm.off.bucket">Bucket</label>
+        <input id="off-bucket" type="text" autocomplete="off">
+        <label for="off-region" data-i18n="adm.off.region">Region (z. B. eu-central-1)</label>
+        <input id="off-region" type="text" autocomplete="off" style="max-width:260px;">
+      </div>
+      <div id="off-f-user">
+        <label for="off-user" id="off-user-label">Benutzer</label>
+        <input id="off-user" type="text" autocomplete="off">
+        <label for="off-secret" id="off-secret-label">Passwort</label>
+        <input id="off-secret" type="password" autocomplete="new-password" data-i18n-ph="adm.off.secret_ph" placeholder="leer lassen = unverändert">
+      </div>
+      <div id="off-f-privkey" class="hidden">
+        <label for="off-privkey" data-i18n="adm.off.privkey">Privater SSH-Schlüssel (optional, statt Passwort)</label>
+        <textarea id="off-privkey" rows="4" autocomplete="off" spellcheck="false" style="font-family:monospace;font-size:11px;" data-i18n-ph="adm.off.privkey_ph" placeholder="-----BEGIN OPENSSH PRIVATE KEY----- … (leer lassen = unverändert)"></textarea>
+        <div class="hint" id="off-privkey-state" style="margin:2px 0 0;"></div>
+      </div>
+      <label for="off-path" data-i18n="adm.off.path">Ordner im Speicher (wird angelegt)</label>
+      <input id="off-path" type="text" autocomplete="off" placeholder="plan-and-dispatch" style="max-width:360px;">
+
+      <label id="off-f-tls" class="check-row" style="display:flex;gap:8px;align-items:center;margin-top:12px;">
+        <input type="checkbox" id="off-verify-tls" style="width:auto;" checked> <span data-i18n="adm.off.verify_tls">TLS-Zertifikat des Servers prüfen (nur bei selbstsignierten Zertifikaten abschalten)</span>
+      </label>
+
+      <h3 style="margin:18px 0 6px;" data-i18n="adm.off.enc_title">Verschlüsselung</h3>
+      <label class="check-row" style="display:flex;gap:8px;align-items:center;">
+        <input type="checkbox" id="off-encrypt" style="width:auto;"> <span data-i18n="adm.off.encrypt">Kopien und Abruf verschlüsseln (AES-256)</span>
+      </label>
+      <label for="off-pass" data-i18n="adm.off.pass">Passphrase (mindestens 8 Zeichen)</label>
+      <input id="off-pass" type="password" autocomplete="new-password" data-i18n-ph="adm.off.pass_ph" placeholder="leer lassen = unverändert">
+      <div class="warn-note" style="margin-top:8px;">
+        <span class="badge" data-i18n="adm.bk.warn_tag">Achtung</span>
+        <span data-i18n="adm.off.pass_warn">Ohne die Passphrase sind verschlüsselte Sicherungen unbrauchbar — auch wir können sie nicht öffnen. Bitte getrennt von diesem Server aufbewahren (Passwortmanager).</span>
+      </div>
+
+      <div class="actions actions-end" style="margin-top:14px;">
+        <button class="btn btn-ghost" id="off-test-btn" data-on-click="testOffsite()" data-i18n="adm.off.test">Verbindung testen</button>
+        <button class="btn btn-ghost" id="off-push-btn" data-on-click="pushOffsite()" data-i18n="adm.off.push">Neueste Sicherung jetzt übertragen</button>
+        <button class="btn btn-primary" data-on-click="saveOffsite()" data-i18n="adm.save">Speichern</button>
+      </div>
+      <div class="hint" id="off-hostkey" style="margin-top:8px;"></div>
+      <div class="hint" id="off-last" style="margin-top:8px;"></div>
+      <div class="msg" id="off-msg"></div>
+    </div>
+
+    <!-- ─ 3 · Abruf durch eigene Werkzeuge ─ -->
+    <div class="section-head" data-i18n="adm.pull.head">3 · Abruf durch eigene Werkzeuge</div>
+    <div class="card" data-help="admin.backup.fetch">
+      <h2 data-i18n="adm.pull.title">Sicherung per Schlüssel abholen</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.pull.hint">
+        Dein eigenes Backup-Programm, ein NAS oder ein Cronjob kann die neueste Sicherung selbst abholen —
+        ohne dass Zugangsdaten zu einem Cloud-Speicher hinterlegt werden müssen. Dazu braucht es einen
+        Abruf-Schlüssel. Er gilt nur für diese Funktion: Mit ihm lassen sich weder Aufgaben lesen noch
+        Schnittstellen nutzen, und Schnittstellen-Schlüssel öffnen umgekehrt keine Sicherung.
+      </p>
+      <div style="overflow-x:auto;"><table id="bkkeys-table"></table></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:flex-end;">
+        <div style="flex:1;min-width:220px;">
+          <label for="bkkey-name" data-i18n="adm.pull.name">Name des Abruf-Schlüssels (z. B. „NAS Büro")</label>
+          <input id="bkkey-name" type="text" maxlength="80" autocomplete="off">
+        </div>
+        <button class="btn btn-primary" data-on-click="createBackupKey()" data-i18n="adm.pull.create">Schlüssel erstellen</button>
+      </div>
+      <div id="bkkey-token" class="token-box hidden" style="margin-top:12px;"></div>
+      <div class="msg" id="bkkeys-msg"></div>
+
+      <h3 style="margin:18px 0 6px;" data-i18n="adm.pull.ex_title">Beispiele</h3>
+      <p class="hint" data-i18n="adm.pull.ex_hint">DEIN_SCHLÜSSEL durch den erstellten Schlüssel ersetzen. Die Datei ist die neueste Sicherung (nächtlich oder manuell); bei aktivierter Verschlüsselung kommt sie als .enc.</p>
+      <pre id="bkpull-examples" style="overflow-x:auto;font-size:12px;background:var(--surface2,#f3f2f1);padding:10px;border-radius:6px;"></pre>
+    </div>
+
+    <!-- ─ 4 · Konfiguration ─ -->
+    <div class="section-head" data-i18n="adm.cfg.head">4 · Konfiguration</div>
+    <div class="card" data-help="admin.backup.config">
+      <h2 data-i18n="adm.cfg.title">Benutzer &amp; Einstellungen als Datei</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.cfg.hint">
+        Lesbare JSON-Datei mit allen Benutzern (Rechte, Sichtbarkeiten, Sprache,
+        Board-Layout) und den globalen App-Einstellungen — ohne Passwörter und ohne
+        Zugangsschlüssel. Gedacht zum Nachschlagen und zum Übertragen auf eine zweite
+        Installation. Aufgaben, Kunden und Zeiten stecken nur in der vollen Sicherung.
+      </p>
+      <div class="actions">
+        <button class="btn btn-primary" data-on-click="exportConfig()" data-i18n="adm.cfg.export"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Als JSON exportieren</button>
+        <button class="btn btn-ghost" data-on-click="pickConfigFile()" data-i18n="adm.cfg.import">JSON importieren</button>
+        <input type="file" id="config-file" accept=".json,application/json" style="display:none;" data-on-change="_configFileSelected(this)">
+      </div>
+      <div class="msg" id="config-msg"></div>
+    </div>
+
+  </div>
+
+  <div id="tab-db" class="hidden">
+
+    <!-- ─ Rohdaten (nur Lesen) ─ -->
+    <div class="section-head" data-i18n="adm.db.head">Rohdaten (nur Lesen)</div>
+    <div class="card dbv-card">
+      <h2 data-i18n="adm.db.title">Tabellen durchsuchen</h2>
+      <p class="hint" style="margin-bottom:12px;" data-i18n="adm.db.hint">
+        Nur-Lese-Einblick in die Rohtabellen zur Kontrolle. Geheimnisse sind maskiert.
+        Zum Korrigieren die Fach-Tabs nutzen; alles Weitere über den Server-Weg (INSTALL.md).
+      </p>
+      <div class="dbv-bar">
+        <div>
+          <label for="db-table" data-i18n="adm.db.table">Tabelle</label>
+          <select id="db-table" data-on-change="dbSelectTable()"></select>
+        </div>
+        <div>
+          <label for="db-limit" data-i18n="adm.db.limit">Zeilen pro Seite</label>
+          <select id="db-limit" data-on-change="dbLimitChanged()">
+            <option value="50">50</option><option value="100">100</option><option value="200">200</option>
+          </select>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="db-reset" data-on-click="dbReset()" disabled data-i18n="adm.db.reset">Filter zurücksetzen</button>
+        <span class="hint dbv-range" id="db-range" aria-live="polite"></span>
+        <div class="spacer"></div>
+        <div class="dbv-pager">
+          <button class="btn btn-ghost btn-sm" id="db-prev" data-on-click="dbPage(-1)" data-i18n="adm.js.db_prev">‹ Zurück</button>
+          <button class="btn btn-ghost btn-sm" id="db-next" data-on-click="dbPage(1)" data-i18n="adm.js.db_next">Weiter ›</button>
+        </div>
+      </div>
+      <div class="dbv-scroll" id="db-scroll" role="region" tabindex="0" data-i18n-al="adm.js.db_region" aria-label="Tabellendaten">
+        <table id="db-rows" class="dbv-table"></table>
+      </div>
+      <div class="msg" id="db-msg"></div>
+    </div>
+
+    <dialog id="dbv-dialog" aria-labelledby="dbv-dialog-title">
+      <div class="dbv-dialog-head">
+        <h3 id="dbv-dialog-title"></h3>
+        <button class="vis-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="dbCloseCell()">✕</button>
+      </div>
+      <pre id="dbv-dialog-body"></pre>
+      <div class="dbv-dialog-foot">
+        <span class="hint" id="dbv-dialog-note"></span>
+        <div class="spacer"></div>
+        <button class="btn btn-ghost btn-sm" data-on-click="dbCopyCell()" id="dbv-copy" data-i18n="adm.js.db_copy">Kopieren</button>
+        <button class="btn btn-primary btn-sm" data-on-click="dbCloseCell()" data-i18n="adm.js.db_close">Schließen</button>
+      </div>
+    </dialog>
+  </div>
+
+</div>
+  </main>
+</div>
+
+<!-- ── Sichtbarkeits-Dialog (Berechtigungen pro Benutzer) ── -->
+<!-- Team-Rechte (Sichtbarkeit anderer Teams + Umverteilungssperre) -->
+<div id="tr-backdrop" class="vis-backdrop hidden">
+  <div class="vis-box" role="dialog" aria-modal="true" aria-labelledby="tr-title" data-help="admin.team_rights">
+    <div class="vis-header">
+      <h2 id="tr-title" data-i18n="adm.tr.title">Team-Rechte</h2>
+      <button class="vis-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeTeamRights()">✕</button>
+    </div>
+    <div class="vis-body">
+      <div>
+        <h3 data-i18n="adm.tr.vis_title">Was sehen die Mitglieder?</h3>
+        <p class="hint" style="margin:6px 0 10px;" data-i18n="adm.tr.vis_hint">
+          Gilt für alle Benutzer, deren Mitarbeiter diesem Team angehört. Der Eingang ist
+          immer sichtbar, ab „Eigenes Team" auch Mitarbeiter ohne Team. Am Benutzer lässt
+          sich eine abweichende Stufe setzen. Admins sehen immer alles.
+        </p>
+        <div class="vis-list" role="radiogroup" data-i18n-al="adm.tr.vis_title" aria-label="Was sehen die Mitglieder?">
+          <label class="vis-item"><input type="radio" name="tr-scope" value="self" data-on-change="_teamRightsMode()"> <span data-i18n="adm.perm.scope_self">Nur eigene Aufgaben</span></label>
+          <label class="vis-item"><input type="radio" name="tr-scope" value="team" data-on-change="_teamRightsMode()"> <span data-i18n="adm.perm.scope_team">Eigenes Team</span></label>
+          <label class="vis-item"><input type="radio" name="tr-scope" value="teams" data-on-change="_teamRightsMode()"> <span data-i18n="adm.perm.scope_teams">Eigenes Team und diese Teams:</span></label>
+          <div id="tr-teams" class="vis-list" style="margin:2px 0 4px 24px;"></div>
+          <label class="vis-item"><input type="radio" name="tr-scope" value="all" data-on-change="_teamRightsMode()"> <span data-i18n="adm.perm.scope_all">Alle (Standard)</span></label>
+        </div>
+      </div>
+      <div>
+        <h3 data-i18n="adm.perm.assign_title">Aufgaben zuweisen</h3>
+        <p class="hint" style="margin:6px 0 10px;" data-i18n="adm.perm.assign_hint">
+          Was Mitglieder mit Aufgaben tun dürfen, die sie sehen. Eigene Aufgaben in den
+          Eingang zurücklegen geht immer. Aufgaben zwischen zwei anderen Personen umhängen
+          dürfen nur Planer und Admins.
+        </p>
+        <div id="tr-assign"></div>
+      </div>
+    </div>
+    <div class="vis-footer">
+      <button class="btn btn-ghost" data-on-click="closeTeamRights()" data-i18n="adm.cancel">Abbrechen</button>
+      <button class="btn btn-primary" data-on-click="saveTeamRights()" data-i18n="adm.save">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/events.js"></script>
+<script src="/static/i18n.js"></script>
+<script src="/static/md.js"></script>
+<script src="/static/admin.js"></script>
+<script src="/static/helpbot.js"></script>
+</body>
+</html>

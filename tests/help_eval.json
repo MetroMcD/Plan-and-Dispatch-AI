@@ -1,0 +1,987 @@
+{
+  "_info": "Prüfsatz des Hilfe-Bots (tools/help_eval.py, tests/test_help_eval.py). Je Eintrag eine Frage in DE und EN; expect = Kontext-Keys (Treffer-Key gleich oder Unter-Key) oder 'doc:<name>'. Gleichwertige Abschnitte dürfen mehrfach genannt werden. Neue Funktion ⇒ 1–2 Paare ergänzen (Skill hilfe).",
+  "questions": [
+    {
+      "de": "wie ändere ich den nächsten Schritt",
+      "en": "how do I change the next step",
+      "context": "modal.task",
+      "expect": [
+        "modal.task"
+      ]
+    },
+    {
+      "de": "was macht das den hier?",
+      "en": "what does this do?",
+      "context": "view.sollist",
+      "expect": [
+        "view.sollist"
+      ]
+    },
+    {
+      "de": "wie kann ich die Spalten nach Team gruppieren",
+      "en": "how can I group the columns by team",
+      "expect": [
+        "board.cards",
+        "board.menu"
+      ]
+    },
+    {
+      "de": "Gruppe zuklappen",
+      "en": "collapse a group",
+      "expect": [
+        "board.cards",
+        "board.legend"
+      ]
+    },
+    {
+      "de": "wie stelle ich ein Backup wieder her",
+      "en": "how do I restore a backup",
+      "admin": true,
+      "expect": [
+        "admin.backup"
+      ]
+    },
+    {
+      "de": "wie lade ich ein Profilbild hoch",
+      "en": "how do I upload a profile picture",
+      "expect": [
+        "board.settings"
+      ]
+    },
+    {
+      "de": "Google Kalender mit der App verbinden",
+      "en": "connect my Google calendar to the app",
+      "expect": [
+        "view.mytasks.events",
+        "board.settings",
+        "admin.calendars"
+      ]
+    },
+    {
+      "de": "Termin mit Aufgabe verknüpfen Jour fixe",
+      "en": "link an appointment to a task",
+      "expect": [
+        "view.mytasks.events"
+      ]
+    },
+    {
+      "de": "Termine zuerst vom Puffer abziehen",
+      "en": "take appointments from the buffer first",
+      "expect": [
+        "admin.calendars.buffer"
+      ]
+    },
+    {
+      "de": "Kalender der Mitarbeiter zentral aus Microsoft 365 lesen",
+      "en": "read employees calendars centrally from Microsoft 365",
+      "expect": [
+        "admin.calendars"
+      ]
+    },
+    {
+      "de": "Kalender abonnieren",
+      "en": "subscribe to the calendar",
+      "expect": [
+        "board.settings",
+        "modal.calendar"
+      ]
+    },
+    {
+      "de": "Abwesenheit melden Urlaub",
+      "en": "report a vacation absence",
+      "expect": [
+        "absence.report",
+        "admin.absence"
+      ]
+    },
+    {
+      "de": "HubSpot verbinden",
+      "en": "connect HubSpot",
+      "admin": true,
+      "expect": [
+        "admin.hubspot",
+        "integ.hubspot"
+      ]
+    },
+    {
+      "de": "welche Felder schickt das ERP beim Ingest",
+      "en": "which fields does the ERP send via ingest",
+      "admin": true,
+      "expect": [
+        "admin.ingest",
+        "integ.ingest",
+        "doc:api-ingest"
+      ]
+    },
+    {
+      "de": "Was bedeutet der rote Punkt an der Gruppe?",
+      "en": "what does the red dot on a group mean",
+      "expect": [
+        "board.cards"
+      ]
+    },
+    {
+      "de": "Zeit auf eine Aufgabe buchen",
+      "en": "book time on a task",
+      "expect": [
+        "time.dialog",
+        "doc:glossar"
+      ]
+    },
+    {
+      "de": "Wo stelle ich den KI-Anbieter ein?",
+      "en": "where do I set up the AI provider",
+      "admin": true,
+      "expect": [
+        "admin.ai",
+        "ai.provider"
+      ]
+    },
+    {
+      "de": "Meilenstein-Vorlage anlegen",
+      "en": "create a milestone template",
+      "admin": true,
+      "expect": [
+        "admin.milestones",
+        "ai.milestone"
+      ]
+    },
+    {
+      "de": "Was ist die Befehlspalette?",
+      "en": "what is the command palette",
+      "expect": [
+        "board.cmdk"
+      ]
+    },
+    {
+      "de": "Wie funktioniert der Auto-Dispatch?",
+      "en": "how does auto dispatch work",
+      "expect": [
+        "ai.dispatch"
+      ]
+    },
+    {
+      "de": "Kompakte Ansicht einschalten",
+      "en": "turn on compact view",
+      "expect": [
+        "board.menu",
+        "doc:glossar"
+      ]
+    },
+    {
+      "de": "Wo ist im Aufgabendialog die Wiedervorlage unter Weitere Angaben?",
+      "en": "Where is the follow-up under More details in the task dialog?",
+      "expect": [
+        "modal.more"
+      ]
+    },
+    {
+      "de": "Aufgabe löschen",
+      "en": "delete a task",
+      "expect": [
+        "modal.delete"
+      ]
+    },
+    {
+      "de": "Wie lege ich eine neue Aufgabe an?",
+      "en": "how do I create a new task",
+      "context": "board.header",
+      "admin": true,
+      "expect": [
+        "modal.task",
+        "board.header"
+      ]
+    },
+    {
+      "de": "Was bedeuten die Badges auf den Karten?",
+      "en": "what do the badges on the cards mean",
+      "expect": [
+        "board.cards"
+      ]
+    },
+    {
+      "de": "Wie wird die Auslastung berechnet?",
+      "en": "how is the workload calculated",
+      "context": "view.workload",
+      "expect": [
+        "view.workload"
+      ]
+    },
+    {
+      "de": "Unteraufgabe anlegen",
+      "en": "add a subtask",
+      "expect": [
+        "modal.subtasks"
+      ]
+    },
+    {
+      "de": "Vorgänger und Nachfolger verknüpfen",
+      "en": "link predecessor and successor tasks",
+      "expect": [
+        "modal.deps"
+      ]
+    },
+    {
+      "de": "Frist liegt vor dem Ende des Vorgängers",
+      "en": "due date lies before the end of the predecessor",
+      "expect": [
+        "modal.deps"
+      ]
+    },
+    {
+      "de": "Nachfolger neu planen",
+      "en": "replan successors",
+      "expect": [
+        "modal.deps"
+      ]
+    },
+    {
+      "de": "Status-Mail an Mitarbeiter senden",
+      "en": "send a status email to employees",
+      "expect": [
+        "bulk.email"
+      ]
+    },
+    {
+      "de": "mehrere Aufgaben gleichzeitig bearbeiten",
+      "en": "edit several tasks at once",
+      "expect": [
+        "bulk.actions"
+      ]
+    },
+    {
+      "de": "archivierte Aufgabe wiederherstellen",
+      "en": "restore an archived task",
+      "expect": [
+        "archive",
+        "modal.delete"
+      ]
+    },
+    {
+      "de": "Excel-Datei importieren",
+      "en": "import an Excel file",
+      "expect": [
+        "import",
+        "integ.import"
+      ]
+    },
+    {
+      "de": "Kunde anlegen",
+      "en": "add a customer",
+      "expect": [
+        "stammdaten"
+      ]
+    },
+    {
+      "de": "neuen Benutzer anlegen",
+      "en": "create a new user",
+      "admin": true,
+      "expect": [
+        "admin.users"
+      ]
+    },
+    {
+      "de": "Team-Rechte festlegen",
+      "en": "set team rights",
+      "admin": true,
+      "expect": [
+        "admin.team_rights",
+        "admin.visibility"
+      ]
+    },
+    {
+      "de": "externe Sicherung in die Cloud",
+      "en": "external backup to the cloud",
+      "admin": true,
+      "expect": [
+        "admin.backup.offsite"
+      ]
+    },
+    {
+      "de": "Erinnerung an überfällige Aufgaben",
+      "en": "reminder for overdue tasks",
+      "admin": true,
+      "expect": [
+        "admin.system.overdue"
+      ]
+    },
+    {
+      "de": "Go-Live-Termin eines Projekts",
+      "en": "go-live date of a project",
+      "expect": [
+        "golive"
+      ]
+    },
+    {
+      "de": "wie lese ich den Projektplan",
+      "en": "how do I read the project plan",
+      "context": "view.project",
+      "expect": [
+        "view.project"
+      ]
+    },
+    {
+      "de": "Was zeigt Birdview?",
+      "en": "what does birdview show",
+      "expect": [
+        "view.birdview"
+      ]
+    },
+    {
+      "de": "Outlook-Add-in einrichten",
+      "en": "set up the Outlook add-in",
+      "admin": true,
+      "expect": [
+        "admin.outlook",
+        "outlook",
+        "integ.outlook"
+      ]
+    },
+    {
+      "de": "Was zeigt die Glocke?",
+      "en": "what does the bell show",
+      "expect": [
+        "board.bell"
+      ]
+    },
+    {
+      "de": "Wie wird der Aufwand geschätzt?",
+      "en": "how is the effort estimated",
+      "expect": [
+        "ai.estimate"
+      ]
+    },
+    {
+      "de": "Welche Daten gehen an die KI?",
+      "en": "which data is sent to the AI",
+      "expect": [
+        "ai.privacy"
+      ]
+    },
+    {
+      "de": "Überbuchungen prüfen",
+      "en": "review overbookings",
+      "expect": [
+        "review.overbooking"
+      ]
+    },
+    {
+      "de": "KI-Wochenbriefing",
+      "en": "AI weekly briefing",
+      "expect": [
+        "briefing"
+      ]
+    },
+    {
+      "de": "Wo finde ich die Tastenkürzel?",
+      "en": "where do I find the keyboard shortcuts",
+      "expect": [
+        "board.legend"
+      ]
+    },
+    {
+      "de": "Welche Felder darf das ERP an die Ingest-Schnittstelle schicken?",
+      "en": "which fields may the ERP send to the ingest interface",
+      "admin": true,
+      "expect": [
+        "admin.ingest",
+        "integ.ingest",
+        "doc:api-ingest"
+      ]
+    },
+    {
+      "de": "Wie authentifiziert sich das Outlook-Add-in?",
+      "en": "how does the Outlook add-in authenticate",
+      "admin": true,
+      "expect": [
+        "admin.outlook",
+        "integ.outlook",
+        "doc:outlook-api"
+      ]
+    },
+    {
+      "de": "Welche Tools bietet die MCP-Schnittstelle?",
+      "en": "which tools does the MCP interface offer",
+      "admin": true,
+      "expect": [
+        "admin.mcp",
+        "doc:mcp"
+      ]
+    },
+    {
+      "de": "Wie verbinde ich Claude Code mit dem Board?",
+      "en": "how do I connect Claude Code to the board",
+      "admin": true,
+      "expect": [
+        "admin.mcp",
+        "doc:mcp"
+      ]
+    },
+    {
+      "de": "Passwort vergessen",
+      "en": "I forgot my password",
+      "expect": [
+        "board.login",
+        "board.settings"
+      ]
+    },
+    {
+      "de": "Wie öffne ich die Hilfe zu einem Dialog?",
+      "en": "how do I open help for a dialog",
+      "expect": [
+        "help.bot",
+        "board.legend"
+      ]
+    },
+    {
+      "de": "Welche Taste öffnet die Hilfe?",
+      "en": "which key opens the help",
+      "expect": [
+        "help.bot",
+        "board.legend"
+      ]
+    },
+    {
+      "de": "Warum hat die KI meinen Text nicht verarbeitet? KI-Wächter",
+      "en": "why did the AI not process my text? AI guard",
+      "expect": [
+        "ai.privacy",
+        "admin.guard"
+      ]
+    },
+    {
+      "de": "Schutz vor Prompt-Injection einstellen",
+      "en": "set up protection against prompt injection",
+      "admin": true,
+      "expect": [
+        "admin.guard",
+        "ai.privacy"
+      ]
+    },
+    {
+      "de": "wann werden erledigte Projektaufgaben archiviert",
+      "en": "when are done tasks of a completed project archived",
+      "expect": [
+        "archive",
+        "projects"
+      ]
+    },
+    {
+      "de": "Projekt wieder öffnen Archiv Frist",
+      "en": "reopen project archive countdown",
+      "expect": [
+        "archive",
+        "projects"
+      ]
+    },
+    {
+      "de": "wie komme ich schnell zurück zum Board",
+      "en": "how do I get back to the board quickly",
+      "expect": [
+        "board.header"
+      ]
+    },
+    {
+      "de": "was passiert wenn ich auf das Logo klicke",
+      "en": "what happens when I click the logo",
+      "expect": [
+        "board.header"
+      ]
+    },
+    {
+      "de": "wie kann ich eine meiner Fähigkeiten ändern lassen",
+      "en": "how can I get one of my skills changed",
+      "expect": [
+        "board.settings"
+      ]
+    },
+    {
+      "de": "wo sehe ich meine Fähigkeiten und kann neue eintragen",
+      "en": "where do I see my skills and add new ones",
+      "expect": [
+        "board.settings"
+      ]
+    },
+    {
+      "de": "ein Benutzer hat eine Änderung seiner Fähigkeiten beantragt, was mache ich",
+      "en": "a user requested a change to their skills, what do I do",
+      "admin": true,
+      "expect": [
+        "admin.agents",
+        "admin.users",
+        "admin.employees",
+        "doc:admin-handbuch"
+      ]
+    },
+    {
+      "de": "mit welchem Benutzer bin ich angemeldet und welchem Mitarbeiter bin ich zugeordnet",
+      "en": "which user am I signed in as and which employee am I linked to",
+      "expect": [
+        "board.settings"
+      ]
+    },
+    {
+      "de": "wie gebe ich das Budget einer Aufgabe frei",
+      "en": "how do I release the budget of a task",
+      "expect": [
+        "modal.budget_release"
+      ]
+    },
+    {
+      "de": "wo sehe ich wer das Budget wann freigegeben hat Aufgabenhistorie",
+      "en": "where do I see the task history with all changes",
+      "expect": [
+        "modal.history",
+        "modal.budget_release"
+      ]
+    },
+    {
+      "de": "wie kennzeichne ich eine Aufgabe als Neuanforderung",
+      "en": "how do I mark a task as a change request",
+      "expect": [
+        "modal.change_request"
+      ]
+    },
+    {
+      "de": "Aufgabe war nicht im ursprünglichen Projektumfang enthalten woher kommt das Budget",
+      "en": "task was not part of the original project scope, which budget does it use",
+      "expect": [
+        "modal.change_request"
+      ]
+    },
+    {
+      "de": "wie lege ich ein Projektbudget fest",
+      "en": "how do I set a project budget",
+      "expect": [
+        "stammdaten.project_budget"
+      ]
+    },
+    {
+      "de": "Zeiterfassung ohne Budgetfreigabe erlauben",
+      "en": "allow time tracking without budget release",
+      "admin": true,
+      "expect": [
+        "admin.system.unreleased"
+      ]
+    },
+    {
+      "de": "Wie mache ich aus einem Angebot und E-Mails Aufgaben?",
+      "en": "How do I create tasks from a quotation and e-mails?",
+      "expect": [
+        "orders"
+      ]
+    },
+    {
+      "de": "Was bedeutet bitte prüfen beim eingelesenen Auftrag?",
+      "en": "What does please check mean in the imported order?",
+      "expect": [
+        "orders.review"
+      ]
+    },
+    {
+      "de": "Wo finde ich die Dateien zum Projekt?",
+      "en": "Where do I find the project files?",
+      "expect": [
+        "orders.files"
+      ]
+    },
+    {
+      "de": "Wie pausiere ich ein Projekt?",
+      "en": "How do I pause a project?",
+      "expect": [
+        "stammdaten",
+        "view.project.page"
+      ]
+    },
+    {
+      "de": "Welche Projektvorlagen gibt es?",
+      "en": "Which project templates are there?",
+      "admin": true,
+      "expect": [
+        "admin.milestones",
+        "stammdaten"
+      ]
+    },
+    {
+      "de": "Wie lege ich eine neue Leistungsart an, die nicht gegen das Budget zählt?",
+      "en": "How do I add a new activity type that does not count against the budget?",
+      "admin": true,
+      "expect": [
+        "admin.system.lists",
+        "admin.system.budget"
+      ]
+    },
+    {
+      "de": "Wie komme ich von einer Aufgabe zur Projektseite?",
+      "en": "How do I get from a task to the project page?",
+      "expect": [
+        "view.project.page",
+        "view.project"
+      ]
+    },
+    {
+      "de": "Was ist der Restaufwand und wie wird die Prognose berechnet?",
+      "en": "What is the remaining effort and how is the forecast calculated?",
+      "expect": [
+        "modal.remaining",
+        "glossar"
+      ]
+    },
+    {
+      "de": "Wie buche ich Stunden aus einer anderen Aufgabe um, wenn das Budget überschritten ist?",
+      "en": "How do I transfer hours from another task when the budget is exceeded?",
+      "expect": [
+        "budget.clarification"
+      ]
+    },
+    {
+      "de": "Was bedeutet Stunden in Klärung?",
+      "en": "What does hours in clarification mean?",
+      "expect": [
+        "budget.clarification"
+      ]
+    },
+    {
+      "de": "Wie kann ich auf eine Support-Aufgabe sofort Zeit buchen ohne Budgetfreigabe?",
+      "en": "How can I book time on a support task right away without a budget release?",
+      "expect": [
+        "modal.adhoc",
+        "budget.clarification"
+      ]
+    },
+    {
+      "de": "Wie sehe ich die Stunden des letzten Monats je Projekt und Mitarbeiter?",
+      "en": "How do I see last month's hours by project and employee?",
+      "expect": [
+        "time.report"
+      ]
+    },
+    {
+      "de": "Wie sperre ich einen Monat für die Zeiterfassung?",
+      "en": "How do I lock a month for time tracking?",
+      "admin": true,
+      "expect": [
+        "admin.system.month_lock",
+        "time.report"
+      ]
+    },
+    {
+      "de": "Warum kann ich meine Zeit im November nicht mehr ändern?",
+      "en": "Why can I no longer change my time in November?",
+      "expect": [
+        "time.report",
+        "admin.system.month_lock",
+        "time.dialog"
+      ]
+    },
+    {
+      "de": "Was zeigt der Birdview?",
+      "en": "What does the Birdview show?",
+      "expect": [
+        "view.birdview"
+      ]
+    },
+    {
+      "de": "Wie setze ich den Go-Live eines Projekts?",
+      "en": "How do I set the go-live of a project?",
+      "expect": [
+        "golive",
+        "view.project.page",
+        "stammdaten.project_budget"
+      ]
+    },
+    {
+      "de": "Was ist eine Neuanforderung?",
+      "en": "What is a change request?",
+      "expect": [
+        "modal.change_request"
+      ]
+    },
+    {
+      "de": "Wer ist der Projekt-Owner?",
+      "en": "Who is the project owner?",
+      "expect": [
+        "review.overbooking",
+        "modal.budget_release",
+        "stammdaten.project_budget",
+        "golive"
+      ]
+    },
+    {
+      "de": "Zählt gebuchte Zeit noch in der Auslastung?",
+      "en": "does booked time still count in the workload",
+      "expect": [
+        "view.workload",
+        "board.cards"
+      ]
+    },
+    {
+      "de": "Wo stelle ich die Budgetregeln ein?",
+      "en": "where do I set the budget rules",
+      "admin": true,
+      "expect": [
+        "admin.budget",
+        "admin.system.budget"
+      ],
+      "context": "admin.budget"
+    },
+    {
+      "de": "Wo richte ich im Admin-Bereich den eigenen Nummernkreis ein?",
+      "en": "where do I set up the internal number range in the admin area",
+      "admin": true,
+      "expect": [
+        "admin.projects",
+        "admin.system.tickets",
+        "integ.tickets"
+      ]
+    },
+    {
+      "de": "Eigene Abwesenheitsart anlegen",
+      "en": "add a custom absence type",
+      "admin": true,
+      "expect": [
+        "admin.absence",
+        "admin.system.lists"
+      ]
+    },
+    {
+      "de": "Hinweis: Ticketnummern mehrfach vergeben",
+      "en": "notice: ticket numbers used more than once",
+      "admin": true,
+      "expect": [
+        "admin.ingest"
+      ]
+    },
+    {
+      "de": "wie richte ich den google authenticator ein",
+      "en": "how do I set up google authenticator",
+      "expect": [
+        "board.menu"
+      ]
+    },
+    {
+      "de": "wie richte ich den mailversand mit microsoft 365 ein",
+      "en": "how do I set up email with microsoft 365",
+      "expect": [
+        "admin.mail",
+        "admin.mail.m365"
+      ],
+      "admin": true
+    },
+    {
+      "de": "wie lege ich einen wöchentlichen jour fixe an",
+      "en": "how do I create a weekly recurring meeting",
+      "expect": [
+        "modal.series"
+      ]
+    },
+    {
+      "de": "budget der wiederkehrenden aufgabe wenn das projekt länger läuft",
+      "en": "budget of a recurring task when the project runs longer",
+      "expect": [
+        "modal.series.budget"
+      ]
+    },
+    {
+      "de": "wo finde ich offene budgetklärungen",
+      "en": "where do I find open budget clarifications",
+      "expect": [
+        "budget.clarification",
+        "board.bell"
+      ]
+    },
+    {
+      "de": "mailversand über gmail einrichten",
+      "en": "set up sending email via gmail",
+      "expect": [
+        "admin.mail.gmail"
+      ],
+      "admin": true
+    },
+    {
+      "de": "eigener mailserver smtp port verschlüsselung",
+      "en": "own mail server smtp port encryption",
+      "expect": [
+        "admin.mail.smtp"
+      ],
+      "admin": true
+    },
+    {
+      "de": "outlook postfach pro benutzer verbinden",
+      "en": "connect an outlook mailbox per user",
+      "expect": [
+        "admin.m365.users"
+      ],
+      "admin": true
+    },
+    {
+      "de": "welches postfach als absender, freigegebenes postfach oder admin benutzer",
+      "en": "which mailbox as sender, shared mailbox or admin user",
+      "expect": [
+        "admin.m365.mailboxes"
+      ],
+      "admin": true
+    },
+    {
+      "de": "fehler AADSTS7000215 bei der testmail",
+      "en": "error AADSTS7000215 with the test email",
+      "expect": [
+        "admin.m365.errors"
+      ],
+      "admin": true
+    },
+    {
+      "de": "wie breche ich das anlegen eines neuen benutzers ab",
+      "en": "how do I cancel creating a new user",
+      "expect": [
+        "admin.users"
+      ],
+      "admin": true
+    },
+    {
+      "de": "spalten nach standort gruppieren",
+      "en": "group columns by location",
+      "expect": [
+        "board.cards",
+        "board.menu"
+      ]
+    },
+    {
+      "de": "wie hebe ich die gruppierung der spalten auf",
+      "en": "how do I ungroup the columns",
+      "expect": [
+        "board.cards",
+        "board.menu"
+      ]
+    },
+    {
+      "de": "wochenbriefing automatisch erstellen an welchen wochentagen",
+      "en": "create the weekly briefing automatically on which weekdays",
+      "expect": [
+        "board.settings.briefing",
+        "admin.users.briefing"
+      ]
+    },
+    {
+      "de": "briefing für einen benutzer auf automatisch stellen",
+      "en": "set the briefing to automatic for a user",
+      "expect": [
+        "admin.users.briefing",
+        "admin.agents.briefing"
+      ],
+      "admin": true
+    },
+    {
+      "de": "steht im wochenbriefing auch der stand meiner projekte als projektleiter",
+      "en": "does the weekly briefing include the status of projects I lead",
+      "expect": [
+        "briefing"
+      ]
+    },
+    {
+      "de": "sehen kollegen dass ich krank bin",
+      "en": "can colleagues see that I am sick",
+      "expect": [
+        "absence.report"
+      ]
+    },
+    {
+      "de": "wer sieht das projektbudget",
+      "en": "who can see the project budget",
+      "expect": [
+        "stammdaten.project_budget"
+      ]
+    },
+    {
+      "de": "kunde nur für einen standort freigeben",
+      "en": "release a customer for one location only",
+      "expect": [
+        "stammdaten.locations",
+        "admin.visibility"
+      ]
+    },
+    {
+      "de": "warum sehe ich einen kunden nicht",
+      "en": "why can I not see a customer",
+      "expect": [
+        "stammdaten.locations",
+        "admin.visibility"
+      ]
+    },
+    {
+      "de": "in welcher Reihenfolge richte ich das Programm ein",
+      "en": "in which order do I set up the program",
+      "admin": true,
+      "expect": [
+        "guide.admin"
+      ]
+    },
+    {
+      "de": "gibt es einen Rundblick für neue Mitarbeiter",
+      "en": "is there a quick tour for new people",
+      "expect": [
+        "guide.rundblick",
+        "board.notices",
+        "board.menu"
+      ]
+    },
+    {
+      "de": "was muss ich prüfen bevor ich jemanden einlade",
+      "en": "what should I check before I invite someone",
+      "admin": true,
+      "expect": [
+        "guide.einladen"
+      ]
+    },
+    {
+      "de": "Wie weit schaut die Auslastung im Spaltenkopf voraus und wo stelle ich das ein?",
+      "en": "How far ahead does the workload in the column header look and where do I set it?",
+      "admin": true,
+      "expect": [
+        "admin.system.planning",
+        "board.columns"
+      ]
+    },
+    {
+      "de": "Planungszeitraum ändern",
+      "en": "Change the planning period",
+      "admin": true,
+      "expect": [
+        "admin.system.planning"
+      ]
+    },
+    {
+      "de": "Wo sehe ich die einzelnen Buchungen einer Aufgabe im Projekt?",
+      "en": "Where do I see the individual bookings of a task in the project?",
+      "expect": [
+        "view.sollist",
+        "time.dialog"
+      ]
+    },
+    {
+      "de": "Wo finde ich den Quellcode und die Lizenz?",
+      "en": "Where do I find the source code and the license?",
+      "expect": [
+        "board.menu"
+      ]
+    },
+    {
+      "de": "wie installiere ich das outlook plugin auf dem mac",
+      "en": "how do I install the outlook plugin on a mac",
+      "expect": [
+        "admin.outlook.setup",
+        "admin.outlook",
+        "outlook"
+      ],
+      "admin": true
+    },
+    {
+      "de": "outlook add-in ohne firmen-admin selbst hinzufügen",
+      "en": "add the outlook add-in myself without a company admin",
+      "expect": [
+        "admin.outlook.setup"
+      ],
+      "admin": true
+    }
+  ]
+}

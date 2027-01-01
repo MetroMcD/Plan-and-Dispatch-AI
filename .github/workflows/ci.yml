@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks-and-tests:
+    runs-on: ubuntu-latest
+    env:
+      DATA_DIR: ${{ github.workspace }}/../ci-data   # Wegwerf-Datenbank; der Standardordner ~/Documents fehlt auf dem Runner
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Abhängigkeiten installieren
+        run: pip install -r requirements.txt ruff==0.12.0
+      - name: Linting (ruff, nur Fehlerregeln — ruff.toml)
+        run: ruff check --output-format=github .
+      - name: Ereignis-Attribute (keine Inline-Handler, CSP)
+        run: node tools/check_handlers.mjs
+      - name: Import- und Konsistenz-Checks
+        run: |
+          mkdir -p "$DATA_DIR"
+          python3 -c "import config, db, ai_classifier, bridges, auth, admin, agents, ingest, routes, mcp, holidays_de, offsite, helpkb, prompt_guard, skills, docread, orders, app; db.init_db(); print('OK')"
+          python3 tools/check_api_doc.py
+          python3 tools/check_prompts.py
+          python3 tools/check_release.py
+          python3 tools/check_help.py
+          python3 tools/build_guide.py --check
+      - name: Verhaltenstests
+        run: python3 tests/run_all.py
+
+  dependency-audit:   # schlägt bei jeder neuen Lücke fehl; Ausnahmen nur bewertet und begründet
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install pip-audit -r requirements.txt
+      # CVE-2026-137940 (Pillow ImageMath): kein Fix verfügbar, ImageMath wird hier nicht benutzt.
+      # Bei jeder neuen Pillow-Version prüfen und wieder entfernen.
+      - run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
+
+  image-scan:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t planandispatch:ci .
+      - name: Alle Befunde anzeigen (auch ohne verfügbaren Fix)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25   # v0.36.0, per Commit festgelegt
+        with:
+          image-ref: planandispatch:ci
+          severity: CRITICAL,HIGH
+          exit-code: '0'
+      - name: Behebbare Befunde (schlägt fehl, sobald es einen Fix gibt)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25   # v0.36.0, per Commit festgelegt
+        with:
+          image-ref: planandispatch:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'

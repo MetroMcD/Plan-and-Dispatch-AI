@@ -1,0 +1,93 @@
+<!doctype html>
+<!-- lang wird beim Start auf die Anzeigesprache von Outlook gesetzt (taskpane.js →
+     texteSetzen); der Wert hier ist nur die Vorbelegung bis dahin. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plan and Dispatch AI</title>
+  <link rel="icon" type="image/png" href="assets/icon-32.png">
+  <link rel="stylesheet" href="taskpane.css">
+  <!-- Office.js kommt zwingend vom Microsoft-CDN; lokales Hosten wird nicht unterstützt.
+       Der Dispatcher setzt für /outlook-addin/ nur `frame-ancestors`, kein `script-src` —
+       das Skript wird also nicht durch die CSP blockiert. -->
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script src="texte.js"></script>
+</head>
+<body>
+  <div id="app">
+
+    <!-- Kopfzeile: nur Marke, damit im schmalen Bereich kein Platz verloren geht -->
+    <header class="kopf">
+      <img src="assets/icon-32.png" alt="" width="20" height="20">
+      <span>Plan and Dispatch AI</span>
+    </header>
+
+    <!-- Startzustand, bis Office.onReady entschieden hat, welche Ansicht dran ist -->
+    <section id="view-start" class="ansicht">
+      <p class="laden"><span class="spinner"></span>&nbsp;</p>
+    </section>
+
+    <!-- Anmeldung -->
+    <section id="view-login" class="ansicht" hidden>
+      <h1 id="login-titel"></h1>
+      <p class="hinweis" id="login-hinweis"></p>
+      <form id="login-form" novalidate>
+        <label for="feld-benutzer" id="label-benutzer"></label>
+        <input id="feld-benutzer" type="text" autocomplete="username"
+               autocapitalize="off" spellcheck="false">
+
+        <label for="feld-passwort" id="label-passwort"></label>
+        <input id="feld-passwort" type="password" autocomplete="current-password">
+
+        <button type="submit" class="btn btn-primary" id="btn-login"></button>
+      </form>
+      <div class="msg msg-fehler" id="login-fehler" hidden></div>
+    </section>
+
+    <!-- Bereit: die beiden einzigen Schaltflächen -->
+    <section id="view-bereit" class="ansicht" hidden>
+      <div class="konto">
+        <span id="konto-name"></span>
+        <button type="button" class="link" id="btn-logout"></button>
+      </div>
+
+      <div class="msg msg-info" id="bereit-hinweis" hidden></div>
+
+      <!-- Was der Dispatcher schon über diese Mail weiß (POST /api/outlook/lookup) -->
+      <div class="karte status" id="status" hidden>
+        <h2 id="status-titel"></h2>
+        <p class="ergebnis-aufgabe" id="status-aufgabe"></p>
+        <dl id="status-felder"></dl>
+        <button type="button" class="btn btn-primary btn-gross" id="btn-anhaengen" hidden></button>
+        <a href="#" class="link board-link" id="status-link" hidden></a>
+      </div>
+      <p class="hinweis" id="status-kunde" hidden></p>
+      <p class="hinweis leise" id="status-neu" hidden></p>
+
+      <button type="button" class="btn btn-primary btn-gross" id="btn-mir"></button>
+      <button type="button" class="btn btn-ghost btn-gross" id="btn-eingang"></button>
+
+      <p class="laden" id="bereit-laden" hidden><span class="spinner"></span><span></span></p>
+      <div class="msg msg-fehler" id="bereit-fehler" hidden></div>
+
+      <!-- Bestätigung nach dem Übertragen -->
+      <div class="karte" id="ergebnis" hidden>
+        <h2 id="ergebnis-titel"></h2>
+        <p class="ergebnis-aufgabe" id="ergebnis-aufgabe"></p>
+        <dl id="ergebnis-felder"></dl>
+        <p class="hinweis" id="ergebnis-hinweis" hidden></p>
+        <p class="hinweis leise" id="ergebnis-kategorie" hidden></p>
+        <a href="#" class="link board-link" id="ergebnis-link" hidden></a>
+      </div>
+    </section>
+
+    <!-- Kein Mailkontext (Termin, Verfassen-Modus, außerhalb von Outlook geöffnet) -->
+    <section id="view-hinweis" class="ansicht" hidden>
+      <div class="msg msg-info" id="hinweis-text"></div>
+    </section>
+
+  </div>
+  <script src="taskpane.js"></script>
+</body>
+</html>

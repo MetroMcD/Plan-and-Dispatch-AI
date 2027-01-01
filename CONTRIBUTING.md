@@ -1,30 +1,33 @@
-# Mitwirken
+# Contributing
 
-*[English version](CONTRIBUTING.en.md)*
+*[Deutsche Fassung](CONTRIBUTING.de.md)*
 
-Kurz und ehrlich: **Code-Beiträge nehme ich nicht an.**
+Contributions are welcome. Plan and Dispatch AI is a side project by a private
+individual, so replies may take a while and not every proposal will fit.
 
-Plan and Dispatch AI ist ein Nebenprojekt einer Privatperson. Der Quellcode ist
-nicht öffentlich, und die Lizenz erlaubt weder Forks noch Ableitungen. Das ist
-keine Geringschätzung Ihrer Arbeit — ich kann Fremdcode und daraus entstehende
-Varianten schlicht nicht betreuen.
+## What helps
 
-## Was hilft
-
-- **Fehlerberichte.** Gern als Issue in diesem Repository. Nützlich sind:
-  Version (Admin → Über diese App), was Sie getan haben, was passiert ist, was
-  Sie erwartet hätten, und — falls vorhanden — die Ausgabe von
+- **Bug reports.** As an issue in this repository, please. Useful details: the
+  version (Admin → About this app), what you did, what happened, what you
+  expected, and — if available — the output of
   `docker compose logs dispatcher --tail 50`.
-- **Verständnisfragen** zu Installation, Anbindung oder Betrieb.
-- **Wünsche.** Ich sage ehrlich zu oder ab, statt Dinge offen liegen zu lassen.
+- **Questions** about installation, integrations or operation.
+- **Feature requests.** I will give you a straight yes or no rather than leaving
+  things open.
 
-## Was nicht hilft
+## Contributing code
 
-Pull Requests, Patches oder Vorschläge im Quellcode-Format. Ich schaue sie mir
-nicht an, damit keine Frage nach Urheberschaft und Lizenz entsteht.
+- Please discuss larger changes **in an issue first**. Small fixes can go straight
+  into a pull request.
+- Contributions are licensed under the same license as the software
+  (**AGPL-3.0-or-later**). You keep the rights to your contribution.
+- Every commit needs the line `Signed-off-by: Name <email>` (`git commit -s`). With
+  it you confirm the [Developer Certificate of Origin](https://developercertificate.org/):
+  you are allowed to contribute the code. This information is publicly visible.
+- User interface and help texts always in German **and** English.
+- AI tools are allowed. You review and take responsibility for what you submit.
 
-## Sicherheitslücken
+## Security issues
 
-Bitte **nicht** als öffentliches Issue, sondern per E-Mail an
-info@dispatcher-ai.de. Ich melde mich zurück, sobald ich die Sache eingeordnet
-habe.
+Please do **not** open a public issue. Write to info@dispatcher-ai.de instead.
+I will get back to you once I have assessed the report.

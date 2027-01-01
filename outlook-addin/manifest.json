@@ -1,0 +1,138 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "id": "326e261e-2641-4f93-bb39-7b51fb0ca645",
+  "version": "1.3.0",
+  "name": {
+    "short": "Plan and Dispatch",
+    "full": "Plan and Dispatch AI — Task from email"
+  },
+  "description": {
+    "short": "Turn an email into a board task with one click.",
+    "full": "Takes the open email into Plan and Dispatch AI as a task — either straight into your own board column or into the inbox. The subject becomes the title, the mail text the description, the sender the contact; the customer is derived from the sender domain. A reply to an existing task can be attached to it as a comment instead. The transferred mail is marked with the category “Dispatcher”."
+  },
+  "developer": {
+    "name": "René Münz",
+    "websiteUrl": "https://dispatcher-ai.de",
+    "privacyUrl": "https://dispatcher-ai.de/datenschutz.html",
+    "termsOfUseUrl": "https://dispatcher-ai.de/impressum.html"
+  },
+  "localizationInfo": {
+    "defaultLanguageTag": "en-us",
+    "additionalLanguages": [
+      {
+        "languageTag": "de-de",
+        "file": "de-de.json"
+      }
+    ]
+  },
+  "icons": {
+    "outline": "assets/icon-outline-32.png",
+    "color": "assets/icon-color-192.png"
+  },
+  "accentColor": "#0078d4",
+  "authorization": {
+    "permissions": {
+      "resourceSpecific": [
+        {
+          "name": "MailboxItem.ReadWrite.User",
+          "type": "Delegated"
+        }
+      ]
+    }
+  },
+  "validDomains": [
+    "dispatcher.example.com"
+  ],
+  "extensions": [
+    {
+      "requirements": {
+        "scopes": [
+          "mail"
+        ],
+        "capabilities": [
+          {
+            "name": "Mailbox",
+            "minVersion": "1.8"
+          }
+        ]
+      },
+      "runtimes": [
+        {
+          "id": "TaskPaneRuntime",
+          "type": "general",
+          "code": {
+            "page": "https://dispatcher.example.com/outlook-addin/taskpane.html"
+          },
+          "lifetime": "short",
+          "actions": [
+            {
+              "id": "AufgabeAnlegenAnzeigen",
+              "type": "openPage",
+              "view": "AufgabeAnlegen",
+              "pinnable": false
+            }
+          ]
+        }
+      ],
+      "ribbons": [
+        {
+          "contexts": [
+            "mailRead"
+          ],
+          "tabs": [
+            {
+              "builtInTabId": "TabDefault",
+              "groups": [
+                {
+                  "id": "pndGruppe",
+                  "label": "Plan and Dispatch",
+                  "icons": [
+                    {
+                      "size": 16,
+                      "url": "https://dispatcher.example.com/outlook-addin/assets/icon-16.png"
+                    },
+                    {
+                      "size": 32,
+                      "url": "https://dispatcher.example.com/outlook-addin/assets/icon-32.png"
+                    },
+                    {
+                      "size": 80,
+                      "url": "https://dispatcher.example.com/outlook-addin/assets/icon-80.png"
+                    }
+                  ],
+                  "controls": [
+                    {
+                      "id": "pndAufgabeAnlegen",
+                      "type": "button",
+                      "label": "Create task",
+                      "icons": [
+                        {
+                          "size": 16,
+                          "url": "https://dispatcher.example.com/outlook-addin/assets/icon-16.png"
+                        },
+                        {
+                          "size": 32,
+                          "url": "https://dispatcher.example.com/outlook-addin/assets/icon-32.png"
+                        },
+                        {
+                          "size": 80,
+                          "url": "https://dispatcher.example.com/outlook-addin/assets/icon-80.png"
+                        }
+                      ],
+                      "supertip": {
+                        "title": "Create task",
+                        "description": "Take this email into Plan and Dispatch AI as a task — for me or into the inbox."
+                      },
+                      "actionId": "AufgabeAnlegenAnzeigen"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

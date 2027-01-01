@@ -4,7 +4,7 @@
 
 **Die Änderungen je Version stehen in `CHANGELOG.md`.**
 
-Aufgaben-Dispatching-Board für Sage-100-Beratungsteams: Kanban-Board pro
+Aufgaben-Dispatching-Board für Projekt- und Serviceteams: Kanban-Board pro
 Mitarbeiter, AI-gestützte Klassifizierung und Aufwandsschätzung,
 kapazitätsbewusstes Auto-Dispatching, Auslastungssicht, Projektplan,
 Soll/Ist-Vergleich mit Zeiterfassung, Unteraufgaben, interner
@@ -128,7 +128,7 @@ docker compose exec dispatcher python -c "import urllib.request;print(urllib.req
       optionalem Präfix (z.B. `SV-`) und Nullauffüllung.
    7. **Schnittstellen** — nur bei Anbindung nötig; drei Bereiche in einem Tab:
       **1·API** (Schnittstellen-Schalter + API-Schlüssel für den Ticket-Push aus
-      ERP/Sage — Doku: `API_INGEST.md`, VM-Skripte: Ordner `sage-vm/`),
+      ERP — Doku: `API_INGEST.md`, VM-Skripte: Ordner `erp-sync/`),
       **2·HubSpot** (Pull-Konnektor mit Private-App-Token),
       **3·CSV-Vorlage** für den manuellen Aufgabenimport (mit 5 Demo-Zeilen).
 
@@ -206,7 +206,7 @@ inklusive AI-/HubSpot-Tokens im Klartext — entsprechend behandeln (§9).
 
 Eine Sicherung, die nur im selben Volume liegt wie die Datenbank, überlebt keinen
 Serverausfall. Im Tab „Datensicherung" gibt es deshalb zwei Wege (Details und
-Beispiele: Admin-Handbuch, Kapitel 11):
+Beispiele: Admin-Handbuch, Kapitel 13):
 
 1. **Kopie an einen externen Speicher** — WebDAV (Nextcloud, NAS, Hetzner Storage
    Box …), S3 (AWS, Backblaze, Wasabi, MinIO …) oder SFTP. Jede neue Sicherung wird
@@ -231,6 +231,35 @@ hochladen und die Passphrase eingeben — oder auf dem Server entschlüsseln:
 **Ohne die Passphrase ist eine verschlüsselte Sicherung nicht wiederherstellbar** —
 getrennt vom Server aufbewahren. Alte Kopien im externen Speicher werden nicht
 automatisch gelöscht (Aufbewahrungsregel dort einrichten).
+
+### Was gehört zu einer vollständigen Sicherung?
+
+Die Datenbank allein reicht für fast alles, aber nicht für alles. Für einen Neuaufbau
+auf einem anderen Server brauchen Sie:
+
+| Teil | Wo | Enthalten in der Sicherung? |
+|---|---|---|
+| **Datenbank** (`dispatcher.db`): Aufgaben, Zeiten, Projekte, Benutzer, Einstellungen, Projektdateien, KI-/HubSpot-Tokens, Zugangsdaten des externen Speichers | Volume `dispatcher-data` | **Ja**: jede Sicherung, Download, externe Kopie |
+| **`.env`**: `ADMIN_PASSWORD`, ggf. `SECRET_KEY`, `TUNNEL_TOKEN`, Ports, `BACKUP_*`, `TZ` | Installationsordner auf dem Server | **Nein**: selbst sichern (enthält Geheimnisse, getrennt aufbewahren) |
+| **`secret_key`** (nur wenn `SECRET_KEY` in der `.env` leer ist) | Volume `dispatcher-data` | **Nein** |
+| **Passphrase** der verschlüsselten Außer-Haus-Kopie | nur bei Ihnen | **Nein**: ohne sie ist eine `.db.enc` nicht lesbar |
+| **`docker-compose.yml`**, ggf. `Caddyfile` | Installationsordner | Nein; liegen auch dem Release bei |
+
+> Solange keine Kopie außer Haus eingerichtet ist, zeigt Admin → Datensicherung den
+> Hinweis **„Nur auf diesem Server“**. Er verschwindet, sobald der externe Speicher
+> aktiv ist oder ein Abruf-Schlüssel existiert.
+
+**Wiederherstellen ohne `secret_key`:** Aufgaben, Zeiten und Passwörter bleiben
+erhalten. Fehlt der Schlüssel, erzeugt der Server beim Start einen neuen. Folgen: **alle
+Benutzer werden abgemeldet**, und die damit verschlüsselten Zugangsdaten sind neu
+einzutragen (KI-Schlüssel, HubSpot-Token, Mailkonto, persönliche Kalender). Wer zwei
+Faktoren nutzt, meldet sich mit einem Wiederherstellungscode an oder wird zurückgesetzt.
+Ein `SECRET_KEY` in der `.env` erspart das, weil er mit der `.env` umzieht.
+
+**Neuaufbau in Kurzform:** Installation wie in §2 mit der gesicherten `.env`, dann im
+Admin-Bereich → Datensicherung die Sicherung hochladen und zurücksichern (oder per
+Kommandozeile, siehe unten). Das `ADMIN_PASSWORD` der `.env` gilt nur beim allerersten
+Start; nach dem Zurücksichern gelten die Konten aus der Sicherung.
 
 ### Rückfall: Kommandozeile
 
@@ -306,7 +335,7 @@ Variante B (offline): das neue Image auf dem Rechner mit Internet als Datei
 sichern, kopieren, dann `docker load -i …` und `docker compose up -d --no-build`.
 
 Wer eine bestimmte Version festhalten will, setzt sie in der `.env`:
-`IMAGE=plananddispatchai/plan-and-dispatch-ai:2.116`. Ohne Angabe gilt `latest`.
+`IMAGE=plananddispatchai/plan-and-dispatch-ai:3.0`. Ohne Angabe gilt `latest`.
 
 Die Datenbank wird beim Start automatisch migriert (nur additive
 Schema-Änderungen); Daten, Session-Schlüssel und Backups bleiben im Volume
@@ -360,6 +389,9 @@ print('Passwort: Neustart123 (Wechsel wird beim Login erzwungen)')"
 
 - Session-Cookie-Login (HttpOnly, SameSite=Lax), Passwörter gehasht
   (werkzeug/scrypt mit Salt)
+- Schreibende Anfragen aus dem Browser nur von der eigenen Adresse (Herkunftsprüfung
+  gegen gefälschte Anfragen, auch von Nachbar-Subdomains); Content Security Policy
+  ohne Inline-Skripte
 - Login-Lockout: 5 Fehlversuche → 5 Minuten Sperre
 - Erzwungener Passwortwechsel bei Start- und zurückgesetzten Passwörtern (serverseitig)
 - Ingest-API nur mit API-Key (SHA-256-gehasht gespeichert, Klartext nur einmal sichtbar)
@@ -379,12 +411,23 @@ print('Passwort: Neustart123 (Wechsel wird beim Login erzwungen)')"
   gesendet. Standard ist `0`, weil ein Secure-Cookie beim Zugriff über
   `http://<host>:5050` gar nicht erst ankäme — **niemand könnte sich anmelden**.
   Wer parallel http und https anbietet, lässt den Schalter auf `0`.
+  Mit dem Schalter sendet die App zusätzlich HSTS (Browser gehen für ein Jahr nur
+  noch per https auf diese Adresse). **`docker-compose.prod.yml`** (Cloudflare
+  Tunnel, nur https) setzt ihn seit v2.207 standardmäßig auf `1`.
+- **Öffentlicher Betrieb:** zusätzlich `TRUSTED_HOSTS` auf die öffentliche Adresse
+  setzen (z. B. `dispatch.deinedomain.de`) — Anfragen mit anderem Hostnamen werden
+  dann abgewiesen.
 - **Optionale Härtung (alle standardmäßig aus bzw. wie bisher):**
   `TRUSTED_PROXIES` (kommagetrennte IPs/CIDRs der vorgeschalteten Proxys; nur
   deren `X-Forwarded-For` wird für Anmelde-Sperren und Login-Historie
   geglaubt), `TRUSTED_HOSTS` (erlaubte Hostnamen; leer = keine Prüfung),
   `MAX_REQUEST_MB` (globale Obergrenze je Anfrage, Standard 16; Rücksicherung
   und Excel-Import haben eigene, höhere Grenzen).
+- **Lizenz:** Plan and Dispatch AI steht unter der AGPL-3.0 (oder später), siehe
+  `LICENSE` und `LICENSE-AND-NOTICES.de.md`. Wenn Sie die Software ändern und
+  andere sie über das Netzwerk nutzen, tragen Sie in der `.env` unter
+  `SOURCE_CODE_URL` die Adresse Ihres Quellcodes ein. Sie erscheint unter
+  „Über diese App“. Für die unveränderte Fassung bleibt der Eintrag leer.
 
 ---
 

@@ -4,7 +4,7 @@
 
 **Changes per version are listed in `CHANGELOG.en.md`.**
 
-A task dispatching board for consulting teams: a Kanban column per team member,
+A task dispatching board for project and service teams: a Kanban column per team member,
 AI-assisted classification and effort estimation, capacity-aware auto dispatching,
 workload view, project plan, planned/actual comparison with time tracking,
 subtasks, an internal ticket number range and integrations with ERP and ticketing
@@ -204,7 +204,7 @@ tokens in clear text — treat them accordingly (section 9).
 
 A backup that lives only in the same volume as the database does not survive a
 server failure. The "Backup" tab therefore offers two ways (details and examples:
-admin manual, chapter 11):
+admin manual, chapter 13):
 
 1. **Copy to an external storage** — WebDAV (Nextcloud, NAS, Hetzner Storage Box …),
    S3 (AWS, Backblaze, Wasabi, MinIO …) or SFTP. Every new backup is transferred
@@ -228,6 +228,35 @@ enter the passphrase — or decrypt on the server:
 **Without the passphrase an encrypted backup cannot be recovered** — keep it apart
 from the server. Old copies in the external storage are not deleted automatically
 (set up a retention rule there).
+
+### What makes a complete backup?
+
+The database alone covers almost everything, but not everything. To rebuild on
+another server you need:
+
+| Part | Where | Included in the backup? |
+|---|---|---|
+| **Database** (`dispatcher.db`): tasks, times, projects, users, settings, project files, AI/HubSpot tokens, external storage credentials | Volume `dispatcher-data` | **Yes**: every backup, download, external copy |
+| **`.env`**: `ADMIN_PASSWORD`, possibly `SECRET_KEY`, `TUNNEL_TOKEN`, ports, `BACKUP_*`, `TZ` | Installation folder on the server | **No**: back it up yourself (contains secrets, keep it separately) |
+| **`secret_key`** (only if `SECRET_KEY` in the `.env` is empty) | Volume `dispatcher-data` | **No** |
+| **Passphrase** of the encrypted off-site copy | only with you | **No**: without it a `.db.enc` cannot be read |
+| **`docker-compose.yml`**, possibly `Caddyfile` | Installation folder | No; they also ship with the release |
+
+> As long as no off-site copy is set up, Admin → Backup shows the notice **"Only on
+> this server"**. It disappears once the external storage is active or a fetch key
+> exists.
+
+**Restoring without `secret_key`:** tasks, time entries and passwords stay. If the
+key is missing, the server creates a new one at start. Result: **all users are signed
+out**, and the credentials encrypted with it have to be entered again (AI key, HubSpot
+token, mail account, personal calendars). Users with two factors sign in with a recovery
+code or get reset. A `SECRET_KEY` in the `.env` avoids
+this, because it moves with the `.env`.
+
+**Rebuild in short:** install as in §2 with the saved `.env`, then in the admin area →
+Backup upload the backup and restore it (or via the command line, see below). The
+`ADMIN_PASSWORD` in the `.env` applies only at the very first start; after the restore,
+the accounts from the backup apply.
 
 ### Fallback: the command line
 
@@ -303,7 +332,7 @@ Option B (offline): save the new image to a file on a machine with internet, cop
 it over, then `docker load -i …` and `docker compose up -d --no-build`.
 
 To pin a specific version, set it in the `.env`:
-`IMAGE=plananddispatchai/plan-and-dispatch-ai:2.116`. Without it, `latest` applies.
+`IMAGE=plananddispatchai/plan-and-dispatch-ai:3.0`. Without it, `latest` applies.
 
 The database is migrated automatically on start (additive schema changes only);
 data, session key and backups stay in the volume.
@@ -356,6 +385,9 @@ print('Password: Restart123 (a change is enforced at login)')"
 
 - Session cookie login (HttpOnly, SameSite=Lax), passwords hashed
   (werkzeug/scrypt with salt)
+- Writing requests from the browser only from the app's own address (origin check
+  against forged requests, also from neighbouring subdomains); Content Security
+  Policy without inline scripts
 - Login lockout: 5 failed attempts → 5 minute block
 - Enforced password change for initial and reset passwords (server side)
 - The ingest API requires an API key (stored SHA-256 hashed, shown in clear text
@@ -375,11 +407,22 @@ print('Password: Restart123 (a change is enforced at login)')"
   never sent over an unencrypted connection. The default is `0`, because a secure
   cookie would never arrive when accessed via `http://<host>:5050` — **nobody
   could sign in**. If you offer both HTTP and HTTPS, leave it at `0`.
+  With the switch on, the app also sends HSTS (browsers use only https for this
+  address for one year). **`docker-compose.prod.yml`** (Cloudflare Tunnel, https
+  only) sets it to `1` by default since v2.207.
+- **Public operation:** also set `TRUSTED_HOSTS` to the public address (e.g.
+  `dispatch.yourdomain.com`) — requests with a different host name are then
+  rejected.
 - **Optional hardening (all off or unchanged by default):** `TRUSTED_PROXIES`
   (comma-separated IPs/CIDRs of upstream proxies; only their `X-Forwarded-For`
   is trusted for login lockout and login history), `TRUSTED_HOSTS` (allowed
   host names; empty = no check), `MAX_REQUEST_MB` (global per-request limit,
   default 16; restore and Excel import have their own higher limits).
+- **License:** Plan and Dispatch AI is licensed under the AGPL-3.0 (or later), see
+  `LICENSE` and `LICENSE-AND-NOTICES.md`. If you modify the software and let others
+  use it over a network, enter the address of your source code in the `.env` as
+  `SOURCE_CODE_URL`. It is shown under "About this app". Leave it empty for the
+  unmodified version.
 
 ---
 

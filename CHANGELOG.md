@@ -1,8 +1,442 @@
 # Änderungsprotokoll (Auswahl)
 
-*Nur die wesentlichen Änderungen, nur Stichwörter. Die vollständige Historie liegt beim Hersteller.*
+*Nur die wesentlichen Änderungen, nur Stichwörter. Versionen vor 3.0 wurden nicht als Quellcode veröffentlicht.*
 
 ---
+
+## 3.0
+
+### Neu
+- Open Source unter der AGPL-3.0-or-later, Quellcode auf GitHub
+- Update von 2.x ohne besondere Schritte
+
+## 2.239
+
+### Geändert
+- Outlook-Add-in: eine Installationsdatei für Mac, Windows und Web
+- Kundenerkennung im Text auch ohne Rechtsform
+
+## 2.238
+
+### Geändert
+- Spalten gruppieren: Team oder Standort direkt im Menü
+
+## 2.237
+
+### Geändert
+- Projekteinstellungen ohne Hinweistext
+
+## 2.236
+
+### Geändert
+- Lizenz AGPL-3.0-or-later
+- Link zum Quellcode in der App
+- Projektseite aufgeräumt
+- Schnittstellen-Doku neutral
+- Einzelne Buchungen je Aufgabe in den Projektzeiten
+
+## 2.235
+
+### Geändert
+- Projektvorlage allgemeiner formuliert, mehr Beispiele
+
+## 2.234
+
+### Geändert
+- Beschreibungen neutral für Projekt- und Serviceteams
+
+## 2.233
+
+### Geändert
+- Lizenzbedingungen aktualisiert, jetzt auch auf Deutsch
+- Liste der fremden Bestandteile mit Lizenzen
+
+### Behoben
+- Ko-fi-Symbol ohne Abruf von fremdem Server
+
+## 2.232
+
+### Geändert
+- Planungszeitraum der Auslastung einstellbar
+- KI-Einstellungen in drei übersichtliche Karten geteilt
+
+### Behoben
+- Wochenbriefing rechnet Kapazität wie das Board
+
+## 2.231
+
+### Geändert
+- Admin: Übersicht aller Monate der Zeiterfassung mit Status, Sperren direkt in der Zeile
+
+### Behoben
+- Wochenbriefing erscheint sofort nach dem Erstellen
+
+## 2.230
+
+### Neu
+- Anleitung „So funktioniert's“: Rundblick, 14 Schritte, Bereich für Admins
+- Begrüßungszeile für neue Konten
+
+### Behoben
+- Monate sperren wirkt jetzt sofort (bitte gesperrte Monate prüfen)
+- Projektplan: Kopfzeile bei vielen Beteiligten
+
+## 2.229
+
+### Geändert
+- Aufgabendialog entschlackt: selten Gebrauchtes eingeklappt
+- Zeiterfassung im Kopf, Kalender und Löschen im Menü ⋯
+
+### Behoben
+- Neue Aufgabe: veralteter Link zur Projektseite
+- Dunkle Ansicht: Nebenknöpfe besser lesbar
+
+## 2.228
+
+### Behoben
+- Archiv und Projektzeiten: Felder einheitlich
+- Texte: richtige Einzahl
+
+## 2.227
+
+### Behoben
+- Englische Oberfläche: Zahlenformat und Aktivitätsprotokoll
+- Admin: *Speichern* einheitlich rechts
+
+## 2.226
+
+### Geändert
+- Handbuch: neue Bilder der Eingabemasken und des Admin-Bereichs
+- Aufgaben importieren: Felder einheitlich
+
+## 2.225
+
+### Geändert
+- Eingabemasken einheitlich: Feldhöhe, Rand, Beschriftung, Abstände
+- *Speichern* und *Abbrechen* überall an derselben Stelle
+- Bessere Lesbarkeit und Bedienhilfen
+
+### Behoben
+- Datumsfelder in der Zeitauswertung und im dunklen Design
+
+
+## 2.224
+
+### Behoben
+- Ansprechpartner einer Aufgabe bleibt beim Speichern erhalten
+- Verbesserungen bei der Freigabe nach Standort
+
+
+## 2.223
+
+### Hinzugefügt
+- Kunden und Adressen für alle oder nur für bestimmte Standorte freigeben
+- Benutzerrecht *Kunden sehen*: alle, eigener oder ausgewählte Standorte
+
+### Geändert
+- Standorte mit eingetragenen Freigaben lassen sich nicht löschen
+
+
+## 2.222
+
+### Geändert
+- Zeiterfassung: höchstens 24 Stunden je Person und Tag
+- Projektbudget folgt der Sichtbarkeit
+- Konfigurationsimport nennt ungültige Werte
+
+### Behoben
+- Übersetzungen im Import, in der Kundensuche und bei Tastenkürzeln
+- Sicherheitshärtung
+
+
+## 2.221
+
+### Geändert
+- Kollegen sehen bei Abwesenheiten nur noch den Zeitraum, nicht Art und Notiz
+- Excel-Import nennt übersprungene Zeilen mit Grund
+- Neues Passwort schaltet die Adresse des Kalender-Abos ab
+
+### Behoben
+- Sicherheitshärtung
+
+## 2.220
+
+### Neu
+- Wochenbriefing automatisch zum Tagesbeginn, je Benutzer einstellbar
+- Briefing für Projektleiter mit Stand ihrer aktiven Projekte
+- Rückfrage in der Glocke, wenn Briefings ungenutzt bleiben
+
+### Geändert
+- Wochenbriefing entsteht im Hintergrund, Glocke meldet Fertigstellung
+- Erstellzeitpunkt an jedem Briefing
+
+## 2.219
+
+### Geändert
+- Spaltengruppierung im ☰-Menü ein- und ausschalten
+- Gmail-Einrichtung Schritt für Schritt im Admin-Bereich
+- Zuweisungsrechte übersichtlicher
+- Handbuch mit neuen Bildschirmfotos
+
+## 2.218
+
+### Behoben
+- Klare Fehlermeldung bei falschem Mailpasswort
+- Neuanlage von Benutzern und Mitarbeitern abbrechen
+
+## 2.217
+
+### Geändert
+- Online-Hilfe neu gestaltet, mit Suche über alle Handbücher
+
+## 2.216
+
+### Neu
+- E-Mail-Versand auch über Gmail und SMTP
+
+## 2.215
+
+### Geändert
+- Budgetklärungen und Überbuchungen in der Glocke
+- Budgetdialog neu aufgebaut
+
+## 2.214
+
+### Neu
+- Kalenderserien als wiederkehrende Aufgabe übernehmen oder verknüpfen
+
+## 2.213
+
+### Neu
+- Budget wiederkehrender Aufgaben läuft mit dem Projektende mit
+- Festes Kontingent mit Warnung
+
+## 2.212
+
+### Neu
+- Wiederkehrende Aufgaben (Jour fixe) mit festen Terminen
+- Termine einzeln ändern und direkt buchen
+
+## 2.211
+
+### Neu
+- Termine in der Planung, wahlweise zuerst vom Planungspuffer
+- Termine mit Aufgaben verknüpfen oder als Aufgabe übernehmen
+
+## 2.210
+
+### Neu
+- Eigenen Kalender verbinden: Google per Link, Microsoft 365 per Anmeldung
+
+## 2.209
+
+### Neu
+- Persönliche Kalender aus Microsoft 365 anzeigen, vom Admin gesteuert
+
+### Behoben
+- Anleitung zum Mailversand: Senderecht nur für das Absenderpostfach
+
+## 2.208
+
+### Sicherheit
+- Zwei-Faktor-Anmeldung mit Authenticator-App (freiwillig), App-Passwörter
+- Einladungslink und „Passwort vergessen“ per E-Mail über Microsoft 365
+
+## 2.207
+
+### Sicherheit
+- Herkunftsprüfung gegen gefälschte Anfragen (CSRF)
+- HSTS bei https-only-Betrieb; Produktiv-Compose mit sicherem Sitzungscookie als Standard
+
+---
+
+## 2.206
+
+### Sicherheit
+- Content Security Policy durchgesetzt: keine Inline-Skripte oder -Handler mehr
+
+### Behoben
+- Portfolio-Ansicht wieder verfügbar, Ansichtswechsel ohne Fehler
+
+---
+
+## 2.205
+
+### Geändert
+- Gleiches Protokoll, gleiche Meldungen und Planung auf jedem Anlage- und Änderungsweg
+- Zuweisungs-Meldung jetzt auch bei Outlook und Excel-Import
+
+---
+
+## 2.204
+
+### Intern
+- Linting (ruff, nur Fehlerregeln) in der CI
+
+---
+
+## 2.203
+
+### Neu
+- Hinweis im Admin-Bereich, solange keine Sicherung außer Haus besteht
+- Anleitung: Was gehört zu einer vollständigen Sicherung
+
+---
+
+## 2.202
+
+### Behoben
+- Ticketnummern aus Fremdsystemen in der Datenbank eindeutig (kein Doppelimport)
+- Hinweis im Admin-Bereich bei vorhandenen Dubletten
+
+---
+
+## 2.201
+
+### Sicherheit
+- Sage-Beispielskript nutzt SQL-Parameter statt eingesetzter Werte
+- Board-Status nur über feste Zuordnung zurückschreiben
+
+---
+
+## 2.200
+
+### Geändert
+- Gruppieren nur noch im Filter-Dialog
+- Abwesenheit hat einen Hauptzugang (☰), der Admin-Bereich verlinkt dorthin
+- Einheitlicher Name: Aufgaben importieren (Excel/CSV)
+
+---
+
+## 2.199
+
+### Geändert
+- Admin-Bereich nach Aufgaben geordnet: Planung & Budget, Schnittstellen, Betrieb
+- Neue Bereiche Budget & Zeiten sowie Projekte & Aufgaben
+- Verständlichere Beschriftungen, alte Adressen leiten um
+
+---
+
+## 2.198
+
+### Geändert
+- Kapazität und Auslastung rechnen mit dem Restaufwand nach Tagesplanung
+- Gebuchte Zeit senkt die Planung sofort
+- Liegengebliebene Tage werden automatisch neu eingeplant
+
+---
+
+## 2.197
+
+### Geändert
+- Einheitliche Begriffe: KI, Projektleiter, Portfolio, Zieltermin, Nachtrag, Auto-Verteilung
+- Hilfe findet auch die alten Begriffe
+
+---
+
+## 2.196
+
+### Neu
+- Zeitauswertung je Projekt, Auftraggeber, Mitarbeiter, Leistungsart mit Excel
+- Gesperrte Monate in der Zeiterfassung
+
+---
+
+## 2.195
+
+### Neu
+- Budgetklärung: Umbuchung, Nachtrag, Gewährleistung
+- Stunden in Klärung auf Projektseite, Portfolio, Soll/Ist
+- Ad-hoc-Aufgaben, sofort buchbar
+
+### Geändert
+- Aufgaben ohne Projekt immer buchbar
+
+---
+
+## 2.194
+
+### Neu
+- Restaufwand je Aufgabe, korrigierbar
+- Prognose in Dialog, Projektseite, Soll/Ist, Portfolio und Exporten
+
+### Geändert
+- Fortschritt = Ist ÷ Prognose (ohne 90-%-Deckel)
+
+---
+
+## 2.193
+
+### Neu
+- Projektseite mit Überblick, Plan, Aufgaben, Zeiten, Einstellungen
+- Projektseite aus Kachel, Aufgabendialog, Portfolio und Stammdaten erreichbar
+
+### Geändert
+- Projektplan und Soll/Ist in der Projektseite zusammengeführt
+
+---
+
+## 2.192
+
+### Neu
+- Leistungsarten pflegbar, je Art „zählt gegen Budget“
+- Eigene Abwesenheitsarten
+- Stunden je Personentag einstellbar
+- Eigener Nummernkreis in E-Mails erkannt
+
+---
+
+## 2.191
+
+### Geändert
+- Neutrale Vorgaben für neue Installationen
+
+---
+
+## 2.190
+
+### Neu
+- Projektvorlagen (IT-Einführung, Allgemein, Leer)
+- Ampel auch ohne Go-Live, mit Budgetlage
+
+---
+
+## 2.189
+
+### Neu
+- Interne Auftraggeber (Abteilungen)
+- Aufgaben über IDs mit Kunde und Projekt verknüpft
+
+---
+
+## 2.188
+
+### Neu
+- Projektstatus mit Pausieren
+- Abschluss fragt nach offenen Aufgaben
+
+---
+
+## 2.187
+
+### Behoben
+- Projekt umbenennen zieht Aufgaben mit
+- Budgetprüfung zählt Unteraufgaben
+- Aufwand aus Schnittstellen ungerundet
+- Projektbudget bei manueller Freigabe
+- Feiertage in der Basisplan-Abweichung
+
+---
+
+## 2.186
+
+### Neu
+- Auftrag einlesen: E-Mails und Angebot als geprüfte Aufgabenliste
+- Budgetfreigaben und Projektbudget
+- Kennzeichen „Neuanforderung“
+- Verkettete Aufgaben in fester Reihenfolge, Nachfolger rücken mit
+- Aufgabenhistorie, neue Glockenhinweise, Zeitraumfilter im Soll/Ist
+- MCP-Server: 9 neue Tools
 
 ## 2.185
 

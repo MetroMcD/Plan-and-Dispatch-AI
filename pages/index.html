@@ -1,0 +1,1912 @@
+<!DOCTYPE html>
+<!-- Copyright (C) 2026 René Münz
+     SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plan and Dispatch AI</title>
+  <link rel="icon" type="image/png" href="/static/favicon.png">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/helpbot.css">
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────────── -->
+<header>
+  <!-- Logo = Home-Knopf: führt immer zurück aufs Board (auf dem Board selbst per
+       switchView, damit offene Sichten sauber schließen; sonst normaler Link). -->
+  <h1><a href="/" class="header-home" data-on-click="goHome(event)" data-i18n-al="tt.home" aria-label="Zum Board"><img src="/static/PundD_Logo_helle_schrift.png" alt="Plan and Dispatch AI" class="header-logo"></a></h1>
+  <input id="search" type="search" data-i18n-ph="header.search_ph" placeholder="Titel, Kunde, Projekt…" autocomplete="off">
+  <span class="customer-suggest-wrap">
+    <input id="filter-customer" type="search" data-i18n-ph="header.customer_ph" placeholder="Kunde suchen…" autocomplete="off">
+    <div id="customer-suggest" class="customer-suggest hidden"></div>
+  </span>
+  <button class="btn-icon" id="btn-filter" data-on-click="openFilterDialog()" data-i18n-tt="tt.filter" data-tooltip="Filter"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></button>
+  <button class="btn-icon" data-on-click="clearAllFilters()" data-i18n-tt="tt.filter_clear" data-tooltip="Filter löschen"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/><line x1="2" y1="2" x2="22" y2="22"/></svg></button>
+  <div class="spacer"></div>
+  <!-- Neue Aufgabe: links neben dem Ansichten-Umschalter (vor „Board“) -->
+  <button class="btn-plus" data-on-click="openModal(null)" data-i18n-tt="tt.newtask" data-tooltip="Neue Aufgabe">+</button>
+  <!-- Ansichten-Umschalter: alle Sichten auf denselben Aufgabenbestand. Die aktive
+       trägt aria-current="page" und zeigt ihre Beschriftung (main.js _syncViewNav). -->
+  <nav class="view-switch" data-i18n-al="nav.views" aria-label="Ansichten">
+    <button class="view-btn" data-view="board" data-on-click="switchView('board')" data-i18n-tt="tt.board" data-tooltip="Board"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="11" rx="1"/></svg><span class="view-label" data-i18n="view.board">Board</span></button>
+    <button class="view-btn" id="btn-mytasks" data-view="mytasks" data-on-click="switchView('mytasks')" data-i18n-tt="tt.mytasks" data-tooltip="Meine Aufgaben"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg><span class="view-label" data-i18n="view.mytasks">Meine Aufgaben</span></button>
+    <button class="view-btn" data-view="project" data-on-click="switchView('project')" data-i18n-tt="tt.projectplan" data-tooltip="Projektseite"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16h18"/><rect x="5" y="5" width="7" height="3" rx="1"/><rect x="9" y="10" width="8" height="3" rx="1"/><rect x="6" y="15" width="5" height="3" rx="1"/></svg><span class="view-label" data-i18n="view.project">Projekt</span></button>
+    <span class="view-pair" role="group" data-i18n-al="nav.capacity_pair" aria-label="Kapazität und Überblick">
+      <button class="view-btn" data-view="workload" data-on-click="switchView('workload')" data-i18n-tt="tt.workload" data-tooltip="Auslastung"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg><span class="view-label" data-i18n="view.workload">Auslastung</span></button>
+      <button class="view-btn" id="btn-birdview" data-view="birdview" data-on-click="switchView('birdview')" data-i18n-tt="tt.birdview" data-tooltip="Portfolio"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg><span class="view-label" data-i18n="view.birdview">Portfolio</span></button>
+    </span>
+  </nav>
+  <div class="hdr-divider"></div>
+  <button id="btn-auto-dispatch" class="btn-icon" data-on-click="autoDispatch(this)" data-i18n-tt="tt.autodispatch" data-tooltip="Auto-Verteilung: Eingang verteilen"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M21 3l-7 7"/><path d="M3 3l7 7"/><path d="M12 22v-8"/><path d="M9 17l3-3 3 3"/></svg></button>
+<!-- Glocke: die letzten Freitext-Anlagen des Benutzers. Eigene Klasse .bell-wrap,
+       NICHT .menu-wrap — der Auswärtsklick-Handler in main.js prüft auf .menu-wrap
+       und ließe das ☰-Menü sonst beim Glockenklick offen stehen. -->
+  <div class="bell-wrap">
+    <button class="btn-icon" id="btn-bell" data-on-click="toggleBell(event)" aria-haspopup="true"
+            aria-expanded="false" data-i18n-tt="tt.bell" data-tooltip="Meldungen"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span id="bell-badge" class="bell-badge hidden"></span></button>
+    <div id="bell-menu" class="bell-menu hidden" role="menu" aria-labelledby="btn-bell">
+      <div class="bell-head" data-i18n="bell.title">Meldungen</div>
+      <div id="bell-list"></div>
+    </div>
+  </div>
+  <div class="menu-wrap">
+    <button class="btn-icon" id="btn-menu" data-on-click="toggleMenu(event, 'main-menu')" aria-haspopup="true" aria-expanded="false" aria-controls="main-menu" data-i18n-tt="tt.menu" data-tooltip="Werkzeuge"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg></button>
+    <!-- Werkzeuge, nach Aufgabe gruppiert. Persönliches (Einstellungen, Hilfe, Abmelden) liegt im Konto-Menü. -->
+    <div id="main-menu" class="main-menu menu-cols hidden" role="menu" data-i18n-al="tt.menu" aria-label="Werkzeuge">
+      <div class="menu-col">
+        <div class="menu-group" role="presentation" data-i18n="menu.grp_data">Daten</div>
+        <button role="menuitem" id="menu-import" data-on-click="closeMenu(); triggerImport()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg> <span data-i18n="menu.import">Aufgaben importieren (Excel/CSV)</span></button>
+        <button role="menuitem" id="menu-orders" class="hidden" data-on-click="closeMenu(); openOrderImport()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h6M8 13h8M8 17h5"/></svg><span data-i18n="menu.orders">Auftrag einlesen</span></button>
+        <button role="menuitem" data-on-click="closeMenu(); exportBoard()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 8 5-5 5 5"/><path d="M12 3v12"/></svg> <span data-i18n="menu.export">Board-Export (Excel)</span></button>
+        <button role="menuitem" id="menu-time-report" class="hidden" data-on-click="closeMenu(); openTimeReport()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/></svg> <span data-i18n="menu.timereport">Zeitauswertung</span></button>
+        <button role="menuitem" id="menu-time-export" data-on-click="closeMenu(); openTimeExport()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> <span data-i18n="menu.timeexport">Zeiterfassungs-Export (Excel)</span></button>
+        <div class="menu-group" role="presentation" data-i18n="menu.grp_comm">Kommunikation</div>
+        <button role="menuitem" data-on-click="closeMenu(); openBulkEmail()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg> <span data-i18n="menu.statusmail">Status-Mail an Mitarbeiter</span></button>
+        <button role="menuitem" data-on-click="closeMenu(); openBriefing()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg> <span data-i18n="menu.briefing">KI-Wochenbriefing</span></button>
+      </div>
+      <div class="menu-col">
+        <div class="menu-group" role="presentation" data-i18n="menu.grp_manage">Verwalten</div>
+        <button role="menuitem" data-on-click="closeMenu(); openArchive()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M10 12h4"/></svg> <span data-i18n="menu.archive">Archiv</span></button>
+        <button role="menuitem" id="menu-stammdaten" data-on-click="closeMenu(); openStammdaten()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg> <span data-i18n="menu.stammdaten">Stammdaten</span></button>
+        <button role="menuitem" data-on-click="closeMenu(); openAbsence()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M16 11h6"/></svg> <span data-i18n="menu.absence">Abwesenheit melden</span></button>
+        <div class="menu-group" role="presentation" data-i18n="menu.grp_display">Darstellung</div>
+        <button role="menuitem" id="menu-compact" data-on-click="toggleCompactView()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="1"/><rect x="3" y="13" width="18" height="7" rx="1"/></svg> <span id="menu-compact-label">Kompakte Ansicht</span></button>
+        <div id="menu-group" class="menu-sub hidden" role="group" aria-labelledby="menu-group-title">
+          <div class="menu-sub-title" id="menu-group-title" role="presentation" data-i18n="menu.group">Spalten gruppieren</div>
+          <button role="menuitemradio" aria-checked="false" data-group="off" data-on-click="setBoardGrouping('off')"><i class="menu-radio" aria-hidden="true"></i><span data-i18n="menu.group_none">Nicht gruppieren</span></button>
+          <button role="menuitemradio" aria-checked="false" data-group="team" data-on-click="setBoardGrouping('team')"><i class="menu-radio" aria-hidden="true"></i><span data-i18n="menu.group_team">Nach Team</span></button>
+          <button role="menuitemradio" aria-checked="false" data-group="location" data-on-click="setBoardGrouping('location')"><i class="menu-radio" aria-hidden="true"></i><span data-i18n="menu.group_location">Nach Standort</span></button>
+        </div>
+        <button role="menuitem" data-on-click="closeMenu(); resetBoardLayout()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></svg> <span data-i18n="menu.resetlayout">Spalten-Layout zurücksetzen</span></button>
+        <button role="menuitem" data-on-click="closeMenu(); loadAll()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg> <span data-i18n="menu.refresh">Board aktualisieren</span></button>
+        <hr>
+        <button role="menuitem" data-on-click="closeMenu(); openCmdk()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> <span data-i18n="menu.cmdk">Befehl suchen</span><kbd class="menu-kbd" id="menu-cmdk-kbd">Strg K</kbd></button>
+      </div>
+    </div>
+  </div>
+  <div class="menu-wrap">
+    <button class="btn-icon avatar-btn" id="btn-account" data-on-click="toggleMenu(event, 'account-menu')" aria-haspopup="true" aria-expanded="false" aria-controls="account-menu" data-i18n-tt="tt.account" data-tooltip="Konto"><span id="user-initials" aria-hidden="true"></span></button>
+    <div id="account-menu" class="main-menu account-menu hidden" role="menu" data-i18n-al="tt.account" aria-label="Konto">
+      <div class="menu-who" role="presentation"><span class="menu-who-av" id="user-initials-lg" aria-hidden="true"></span><span id="user-name"></span></div>
+      <button role="menuitem" data-on-click="closeMenu(); openUserSettings(false)"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> <span data-i18n="menu.settings">Benutzereinstellungen</span></button>
+      <hr>
+      <button role="menuitem" data-on-click="closeMenu(); toggleHelpBot(true)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9.5 9a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2.2-2.3 2.2"/><path d="M12 14h.01"/></svg> <span data-i18n="menu.help">Hilfe</span></button>
+      <a role="menuitem" href="/guide/" target="_blank" rel="noopener" data-on-click="closeMenu(); openDocsTab('guide'); return false;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.5 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h7.5"/></svg> <span data-i18n="menu.guide">So funktioniert’s</span></a>
+      <button role="menuitem" data-on-click="closeMenu(); openHelp()"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg> <span data-i18n="menu.shortcuts">Tastenkürzel &amp; Legende</span></button>
+      <button role="menuitem" data-on-click="closeMenu(); openInfo()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg> <span data-i18n="menu.info">Über diese App</span></button>
+      <a role="menuitem" id="menu-admin" class="hidden" href="/admin"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> <span data-i18n="menu.admin">Admin-Bereich</span></a>
+      <hr>
+      <button role="menuitem" data-on-click="logout()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg> <span data-i18n="menu.logout">Abmelden</span></button>
+    </div>
+  </div>
+</header>
+
+<button id="refresh-pill" class="refresh-pill hidden" data-on-click="refreshFromPill()" data-i18n="pill.refresh">🔄 Änderungen von Kollegen — Board aktualisieren</button>
+
+<!-- ── Überfälligkeits-Erinnerung (einmal täglich) ──────────────────────── -->
+<div id="overdue-pill" class="refresh-pill overdue-pill hidden">
+  <span id="overdue-pill-text" data-on-click="overdueRemindSend()"></span>
+  <button class="overdue-pill-close" data-on-click="overdueRemindDismiss()" data-i18n-title="pill.overdue_dismiss" title="Heute nicht mehr erinnern">✕</button>
+</div>
+
+<!-- ── Begrüßung neuer Konten (userSettings.greetGuide, main.js) ───────────── -->
+<div id="greet-bar" class="followup-bar greet-bar hidden">
+  <span data-i18n="greet.text">Neu hier?</span>
+  <a href="/guide/" target="_blank" rel="noopener" data-on-click="greetOpen(); return false;" data-i18n="greet.link">Rundblick in 3 Minuten</a>
+  <button type="button" class="btn-icon" data-on-click="greetDone()" data-i18n-al="greet.close" data-i18n-title="greet.close" aria-label="Hinweis ausblenden" title="Hinweis ausblenden">✕</button>
+</div>
+
+<!-- ── Wiedervorlage-Leiste ─────────────────────────────────────────────── -->
+<div id="followup-bar" class="followup-bar hidden"></div>
+
+<!-- ── Befehlspalette (Strg/⌘+K, cmdk.js) ───────────────────────────────────
+     .modal-backdrop, damit a11y.js Fokusfalle und Fokus-Rückgabe übernimmt.
+     Einträge werden bei jedem Öffnen aus Umschalter und Menüs gelesen — was dort
+     für den Benutzer ausgeblendet ist (Rechte), fehlt auch hier. -->
+<div id="cmdk-backdrop" class="modal-backdrop cmdk-backdrop hidden" data-on-click="ifSelf(event, this, 'closeCmdk')">
+  <div class="modal cmdk" data-i18n-al="cmdk.title" aria-label="Befehlspalette">
+    <div class="cmdk-in">
+      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="cmdk-q" type="text" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" autocomplete="off" spellcheck="false"
+             data-i18n-ph="cmdk.ph" placeholder="Ansicht, Funktion, Nummer oder Titel…" data-i18n-al="cmdk.title" aria-label="Befehlspalette">
+    </div>
+    <div id="cmdk-list" class="cmdk-list" role="listbox" data-i18n-al="cmdk.results" aria-label="Ergebnisse"></div>
+    <div class="cmdk-foot" aria-hidden="true"><span data-i18n="cmdk.k_nav">↑↓ auswählen</span><span data-i18n="cmdk.k_run">Enter ausführen</span><span data-i18n="cmdk.k_close">Esc schließen</span></div>
+  </div>
+</div>
+
+<!-- ── Board ───────────────────────────────────────────────────────────── -->
+<main id="board"></main>
+
+<!-- ── Task Modal ───────────────────────────────────────────────────────── -->
+<div id="modal-backdrop" class="modal-backdrop hidden">
+  <div class="modal modal--wide" role="dialog" aria-modal="true">
+
+   <!-- Farbflaeche + Inhalt (Masken-Muster, DESIGN.md). Die graue Flaeche
+        traegt Zustaendigkeit und Planung und bleibt stehen, waehrend rechts
+        gescrollt wird - genau der tote Platz, den die alte rechte Spalte beim
+        Scrollen hinterliess. .mask-shell/.mask-panel/.mask-content sind seit
+        der Zeiterfassung (zweite Maske) die gemeinsamen Klassen des Musters. -->
+   <div id="task-shell" class="mask-shell">
+
+    <aside id="task-panel" class="mask-panel" data-i18n-al="modal.panel_region" aria-label="Zustaendigkeit und Planung">
+        <div id="task-col-plan">
+
+          <!-- Nimmt bei der Neuanlage den Rohtext-Block auf (#desc-block) -->
+          <div id="intake-slot"></div>
+
+          <!-- Zugewiesen an — meistgeänderte Angabe, deshalb ganz oben -->
+          <div class="form-group">
+            <label for="modal-role" class="role-label-line"><span data-i18n="modal.assigned_to">Zugewiesen an</span>
+              <span id="modal-role-avatar" aria-hidden="true"></span>
+              <img id="modal-team-logo" class="team-logo hidden" alt="Team-Logo">
+              <img id="modal-location-logo" class="team-logo hidden" alt="Standort-Logo">
+              <span id="modal-team-name" class="team-name-badge hidden"></span>
+            </label>
+            <select id="modal-role"></select>
+          </div>
+
+          <div class="form-group js-more">
+            <label for="modal-status" data-i18n="modal.status">Status</label>
+            <select id="modal-status">
+              <option value="Neu" data-i18n="status.Neu">Neu</option>
+              <option value="In Bearbeitung" data-i18n="status.InBearbeitung">In Bearbeitung</option>
+              <option value="Erledigt" data-i18n="status.Erledigt">Erledigt</option>
+              <option value="Zurückgestellt" data-i18n="status.Zurückgestellt">Zurückgestellt</option>
+            </select>
+          </div>
+
+          <div class="form-group js-more">
+            <label for="modal-priority" data-i18n="modal.priority">Priorität</label>
+            <select id="modal-priority">
+              <option value="Niedrig" data-i18n="prio.low_emoji">🟢 Niedrig</option>
+              <option value="Mittel" selected data-i18n="prio.medium_emoji">🟡 Mittel</option>
+              <option value="Hoch" data-i18n="prio.high_emoji">🔴 Hoch</option>
+              <option value="Kritisch" data-i18n="prio.critical_emoji">🚨 Kritisch</option>
+            </select>
+          </div>
+
+          <div class="form-group js-more">
+            <label for="modal-due"><span data-i18n="modal.due">Fällig bis</span> <span id="modal-due-ext" class="due-ext"></span></label>
+            <input id="modal-due" type="date">
+          </div>
+
+          <!-- Verbundene Aufgaben (Haupt-/Unteraufgaben, Geschwister) als Sprung-Kacheln;
+               gefüllt von modal.js _renderRelated(), Klick → switchModalTask(). -->
+          <div class="form-group js-more" id="related-section" hidden>
+            <label id="related-label" data-i18n="modal.related">Verbundene Aufgaben</label>
+            <div id="related-list" class="rel-list" role="group" aria-labelledby="related-label"></div>
+          </div>
+
+          <div class="form-group js-more">
+            <label for="modal-estimate"><span data-i18n="modal.estimate">Aufwand (Stunden)</span><span id="modal-estimate-req" aria-hidden="true" hidden> *</span></label>
+            <input id="modal-estimate" type="number" min="0" step="0.5" data-i18n-ph="modal.estimate_ph" placeholder="z. B. 4" data-on-input="updateBudgetInfo()"
+                   data-i18n-title="modal.estimate_title" title="Geschätzter Aufwand in Stunden (8 h = 1 Personentag) — wird von der KI vorgeschlagen, manuelle Werte bleiben erhalten">
+            <div id="modal-cr-hint" class="field-hint" role="status" hidden></div>
+          </div>
+
+          <!-- Budget: eine Zeile mit dem Stand, aufgeklappt Restaufwand, Freigabe und Ad-hoc.
+               Zeile gefüllt von modal.js _renderBudgetSummary(). -->
+          <details class="panel-more js-more" id="budget-more" data-help="modal.budget">
+            <summary><span class="pm-title" data-i18n="modal.budget_label">Budget</span><span id="budget-more-sum" class="pm-sum"></span></summary>
+            <div class="pm-body">
+          <!-- Budget-Aufschlüsselung: Budget / Erfasst / Rest / Unteraufgaben / Frei zur Verteilung -->
+          <div id="modal-budget-info" class="budget-info" style="display:none;"></div>
+
+          <!-- Restaufwand (Issue #21): leer = Aufwand − Ist; nur bei bestehenden Aufgaben -->
+          <div class="form-group" id="modal-remaining-group" data-help="modal.remaining" hidden>
+            <label for="modal-remaining" data-i18n="modal.remaining">Restaufwand (Stunden)</label>
+            <input id="modal-remaining" type="number" min="0" max="1000" step="0.5" data-on-input="updateBudgetInfo()" autocomplete="off">
+            <div id="modal-remaining-hint" class="field-hint" role="status"></div>
+          </div>
+
+          <!-- Budgetfreigabe; gefüllt von modal.js _renderBudgetRelease(). Bei Unteraufgaben
+               nur der Hinweis auf die Hauptaufgabe. -->
+          <div class="form-group" id="budget-release-group" data-help="modal.budget_release">
+            <label class="br-check" id="modal-adhoc-row" data-help="modal.adhoc">
+              <input type="checkbox" id="modal-adhoc" data-on-change="_adhocChanged()">
+              <span data-i18n="modal.adhoc">Ad-hoc-Aufgabe (sofort buchbar)</span>
+            </label>
+            <div id="modal-adhoc-hint" class="field-hint" role="status" hidden data-i18n="modal.adhoc_hint">Zeiten sind sofort buchbar, auch ohne Budget. Was über das Budget hinausgeht, erscheint in der Budgetklärung.</div>
+            <label class="br-check" id="modal-budget-released-row">
+              <input type="checkbox" id="modal-budget-released" data-on-change="_renderBudgetRelease()">
+              <span data-i18n="br.released">Budget freigegeben</span>
+            </label>
+            <label class="br-check" id="modal-budget-ext-row" hidden>
+              <input type="checkbox" id="modal-budget-ext">
+              <span id="modal-budget-ext-label"></span>
+            </label>
+            <div id="modal-budget-release-info" class="field-hint" role="status"></div>
+          </div>
+            </div>
+          </details>
+
+          <!-- Selten gebrauchte Angaben; offen, sobald eine davon gesetzt ist (_openTaskMore) -->
+          <details class="panel-more js-more" id="task-more" data-help="modal.more">
+            <summary><span class="pm-title" data-i18n="modal.more_details">Weitere Angaben</span></summary>
+            <div class="pm-body">
+          <div class="form-group">
+            <label for="modal-followup" data-i18n="modal.followup">Wiedervorlage am</label>
+            <input id="modal-followup" type="date" data-i18n-title="modal.followup_title" title="Zum Nachhaken erinnern — Aufgabe erscheint ab diesem Tag in der Wiedervorlage-Leiste">
+          </div>
+
+          <!-- Wiederkehrende Aufgabe (series.js): Regel, Vorschau und Terminliste -->
+          <div class="form-group" id="series-section" data-help="modal.series">
+            <label class="br-check"><input type="checkbox" id="modal-series" data-on-change="seriesChanged()"><span data-i18n="series.label">Wiederkehrend</span></label>
+            <div id="sr-fields" style="display:none;">
+              <div class="form-row">
+                <div class="form-group"><label for="sr-freq" data-i18n="series.freq">Rhythmus</label>
+                  <select id="sr-freq" data-on-change="seriesChanged()"><option value="weekly" data-i18n="series.freq_weekly">wöchentlich</option><option value="biweekly" data-i18n="series.freq_biweekly">alle 2 Wochen</option><option value="monthly" data-i18n="series.freq_monthly">monatlich</option></select></div>
+                <div class="form-group"><label for="sr-weekday" data-i18n="series.weekday">Wochentag</label><select id="sr-weekday" data-on-change="seriesChanged()"></select></div>
+                <div class="form-group"><label for="sr-hours" data-i18n="series.hours">Stunden je Termin</label><input id="sr-hours" type="number" min="0.25" max="24" step="0.25" data-on-input="seriesChanged()"></div>
+                <div class="form-group"><label for="sr-start" data-i18n="series.start">Beginn</label><input id="sr-start" type="date" data-on-change="seriesChanged()"></div>
+                <div class="form-group"><label for="sr-end-mode" data-i18n="series.end">Ende</label>
+                  <select id="sr-end-mode" data-on-change="seriesChanged()"><option value="project" data-i18n="series.end_project">Enddatum des Projekts</option><option value="date" data-i18n="series.end_date">festes Datum</option><option value="count" data-i18n="series.end_count">Anzahl Termine</option></select></div>
+                <div class="form-group" id="sr-end-date-group"><label for="sr-end-date" data-i18n="series.last_day">Letzter Tag</label><input id="sr-end-date" type="date" data-on-change="seriesChanged()"></div>
+                <div class="form-group" id="sr-count-group"><label for="sr-count" data-i18n="series.count">Termine</label><input id="sr-count" type="number" min="1" max="500" step="1" data-on-input="seriesChanged()"></div>
+                <div class="form-group"><label for="sr-absence" data-i18n="series.absence">Feiertag oder Abwesenheit</label>
+                  <select id="sr-absence" data-on-change="seriesChanged()"><option value="skip" data-i18n="series.skip">Termin entfällt</option><option value="move" data-i18n="series.move">nächster Arbeitstag</option></select></div>
+                <div class="form-group"><label for="sr-budget" data-i18n="series.budget">Budget</label>
+                  <select id="sr-budget" data-on-change="seriesChanged()"><option value="running" data-i18n="series.running">läuft mit den Terminen mit</option><option value="quota" data-i18n="series.quota">festes Kontingent (Feld Aufwand)</option></select></div>
+              </div>
+              <div id="sr-preview" class="field-hint" role="status"></div>
+              <details id="sr-items"></details>
+            </div>
+          </div>
+
+          <div class="form-group panel-flags">
+            <label class="br-check" data-i18n-title="modal.manual_planning_title" title="Kennzeichen aus der Auto-Verteilung: Top- und Zweit-Treffer waren ausgelastet. Wird beim manuellen Zuweisen automatisch entfernt.">
+              <input type="checkbox" id="modal-manual-planning">
+              <span data-i18n="modal.manual_planning">Manuell planen</span>
+            </label>
+            <label class="br-check" id="modal-cr-label" data-help="modal.change_request">
+              <input type="checkbox" id="modal-change-request" data-on-change="updateBudgetInfo()">
+              <span data-i18n="cr.label">Nachtrag</span>
+            </label>
+          </div>
+            </div>
+          </details>
+
+          <!-- Beschreibung + AI-Knöpfe. Liegt seit v2.125 in der Seitenleiste:
+               der Rohtext ist der EINGANG der Maske, und die AI erzeugt daraus alles
+               andere. Bei der Neuanlage wandert der Block nach ganz oben
+               (#intake-slot), beim Bearbeiten steht er hier unter der Planung.
+               beim Bearbeiten hier als CRM-Beschreibung. Umgehängt in modal.js openModal(). -->
+          <details class="panel-more" id="desc-more">
+            <summary><span class="pm-title" data-i18n="modal.desc_more">Beschreibung und KI</span><span id="desc-more-sum" class="pm-sum pm-one"></span></summary>
+          <div id="desc-slot" class="pm-body">
+            <div id="desc-block">
+              <div class="form-group">
+                <label for="modal-desc"><span id="modal-desc-label-text" data-i18n="modal.crm_desc">CRM-Beschreibung</span> <span id="modal-desc-hint" class="field-hint" data-i18n="modal.crm_desc_hint">(Roh-Text aus CRM einfügen → KI fasst zusammen)</span></label>
+                <textarea id="modal-desc" data-i18n-ph="modal.crm_desc_ph" placeholder="Originalbeschreibung aus dem CRM hier einfügen…"></textarea>
+              </div>
+
+              <!-- AI button + result -->
+              <div class="classify-row">
+                <button id="btn-classify" class="btn-classify" data-on-click="classifyTask()" data-i18n="modal.ai_classify"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/><path d="M5 3v4M3 5h4M19 17v4M17 19h4"/></svg>KI-Vorschlag &amp; strukturieren</button>
+                <button id="btn-classify-close" class="btn-classify btn-classify-secondary hidden" data-on-click="intakeAndClose()" data-i18n="modal.intake_btn_close"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/><path d="M5 3v4M3 5h4M19 17v4M17 19h4"/></svg>Aufgabe erzeugen &amp; schließen</button>
+                <span id="classify-hint" class="field-hint" data-i18n="modal.ai_classify_hint">Bestimmt Mitarbeiter &amp; Priorität · fasst die Beschreibung zusammen (keine eigenen Schritte)</span>
+              </div>
+              <div id="ai-box" class="ai-box"></div>
+            </div>
+          </div><!-- /desc-slot -->
+          </details>
+
+        </div><!-- /task-col-plan -->
+    </aside>
+
+    <div id="task-flow" class="mask-content">
+
+    <div class="modal-header">
+      <h2 id="modal-title-label" data-i18n="modal.new_task">Neue Aufgabe</h2>
+      <button type="button" class="btn-ghost-sm" id="btn-time" data-help="time.dialog" style="display:none;" data-on-click="openTimeTracking()" data-i18n="modal.time_tracking"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Zeiterfassung</button>
+      <div class="menu-wrap" id="task-menu-wrap" style="display:none;">
+        <button type="button" class="task-menu-btn" id="btn-task-menu" data-on-click="toggleMenu(event, 'task-menu')" aria-haspopup="true" aria-expanded="false" aria-controls="task-menu" data-i18n-al="br.task_menu" aria-label="Weitere Funktionen" data-i18n-title="br.task_menu" title="Weitere Funktionen"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+        <div id="task-menu" class="main-menu hidden" role="menu" data-i18n-al="br.task_menu" aria-label="Weitere Funktionen">
+          <button type="button" role="menuitem" data-on-click="closeMenu(); openTaskHistory()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg> <span data-i18n="br.history">Aufgabenhistorie</span></button>
+          <button type="button" role="menuitem" id="btn-calendar" data-on-click="closeMenu(); showCalendarExport()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg> <span data-i18n="modal.to_calendar">In Kalender</span></button>
+          <button type="button" role="menuitem" id="btn-delete" class="menu-danger" data-on-click="closeMenu(); deleteTask()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg> <span data-i18n="mdl.delete_task">Aufgabe löschen</span></button>
+        </div>
+      </div>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeModal()"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+
+    <div class="modal-body">
+
+      <!-- Zwei Spalten: links WAS zu tun ist, rechts WER/WANN/WIEVIEL.
+           Unter ~920 px stapeln sie sich (style.css). Felder mit .js-more
+           sind bei der Neuanlage zunächst verborgen (#task-cols.is-reduced). -->
+      <div id="task-cols">
+
+        <div id="task-col-main">
+
+          <!-- Ticket + Title -->
+          <div class="form-row">
+            <div class="form-group" style="max-width:200px;">
+              <label for="modal-ticket" data-i18n="modal.ticket">Nummer</label>
+              <input id="modal-ticket" type="text" placeholder="#ID.000.000.000#" autocomplete="off">
+            </div>
+            <div class="form-group">
+              <label for="modal-title" data-i18n="modal.title">Titel *</label>
+              <input id="modal-title" type="text" data-i18n-ph="modal.title_ph" placeholder="Kurze Beschreibung" autocomplete="off">
+            </div>
+          </div>
+
+          <!-- Customer + Project -->
+          <div class="form-row">
+            <div class="form-group">
+              <label for="modal-customer" data-i18n="modal.customer">Kunde</label>
+              <input id="modal-customer" type="text" list="customer-list" data-i18n-ph="modal.customer_ph" placeholder="Firmenname" autocomplete="off">
+              <datalist id="customer-list"></datalist>
+            </div>
+            <div class="form-group">
+              <label for="modal-project"><span data-i18n="modal.project">Projekt</span>
+                <button type="button" id="modal-project-open" class="link-btn modal-project-open" data-on-click="openProjectFromModal()" style="display:none;" data-i18n="pp.open_link">Projektseite ›</button></label>
+              <select id="modal-project">
+                <option value="" data-i18n="modal.no_project">— kein Projekt —</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Milestone (shown when customer + project match a tracked project) — daneben der Aufgabentyp,
+               der allein die ganze Zeile bekommt -->
+          <div class="form-row">
+          <div id="modal-milestone-row" class="form-group" style="display:none;">
+            <label for="modal-milestone" data-i18n="modal.milestone">Meilenstein</label>
+            <select id="modal-milestone">
+              <option value="" data-i18n="modal.no_milestone">— kein Meilenstein —</option>
+            </select>
+          </div>
+          <div class="form-group js-more">
+            <label for="modal-task-type" data-i18n="modal.task_type">Aufgabentyp</label>
+            <select id="modal-task-type"></select>
+          </div>
+          </div>
+
+          <!-- Ansprechpartner (nur sichtbar, wenn der Kunde im Stamm Ansprechpartner hat) -->
+          <div id="modal-contact-row" class="form-group js-more" style="display:none;">
+            <label for="modal-contact" data-i18n="modal.contact">Ansprechpartner</label>
+            <select id="modal-contact">
+              <option value="" data-i18n="modal.contact_none">— Projekt-/Hauptansprechpartner —</option>
+            </select>
+          </div>
+
+          <!-- Next step — eigene Zeile: das Eingabefeld teilt sie sich mit zwei
+               nicht schrumpfbaren Knöpfen und war in der alten Zweierzeile das
+               schmalste Feld des Dialogs. -->
+          <div class="form-group js-more">
+            <label for="modal-next-step" data-i18n="modal.next_step">Nächster Schritt</label>
+            <div class="next-step-row">
+              <input id="modal-next-step" type="text" maxlength="50" data-i18n-ph="modal.next_step_ph" placeholder="Was ist als nächstes zu tun?" autocomplete="off">
+              <button type="button" class="btn-next-step-done" data-on-click="markNextStepDone()" data-i18n-title="modal.next_step_done_title" title="Schritt als erledigt markieren und in Strukturierte Aufgabe übernehmen" data-i18n="modal.next_step_done"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Erledigt</button>
+              <button type="button" class="btn-next-step-time" data-on-click="markNextStepDoneWithTime()" data-i18n-title="modal.next_step_time_title" data-i18n-al="modal.next_step_time_title" title="Schritt als erledigt markieren und Zeit erfassen"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+            </div>
+          </div>
+
+          <!-- Comments — schreiben ist häufig, deshalb oben bei der Arbeit und
+               nicht unten im Verlaufsband. -->
+          <div class="form-group" id="comments-section" style="display:none;">
+            <label data-i18n="modal.notes">Notizen / Verlauf</label>
+            <div id="comments-list"></div>
+            <div class="comment-add-row">
+              <input id="comment-input" type="text" data-i18n-al="modal.note_ph" aria-label="Notiz hinzufügen…" data-i18n-ph="modal.note_ph" placeholder="Notiz hinzufügen…" autocomplete="off">
+              <button class="btn btn-save" data-on-click="addComment()" data-i18n-al="modal.note_add" aria-label="Notiz hinzufügen" style="padding:6px 12px;"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+            </div>
+          </div>
+
+          <!-- Structured description (editable result) -->
+          <div class="form-group js-more">
+            <label for="modal-structured"><span data-i18n="modal.structured">Strukturierte Aufgabe</span> <span class="field-hint" data-i18n="modal.structured_hint">(geht in die E-Mail)</span></label>
+            <textarea id="modal-structured" data-i18n-ph="modal.structured_ph" placeholder="Wird nach KI-Analyse automatisch befüllt – oder manuell eingeben…" style="min-height:110px;"></textarea>
+          </div>
+
+          <div class="form-group js-more">
+            <label for="modal-tags" data-i18n="modal.tags">Tags</label>
+            <input id="modal-tags" type="text" placeholder="sql, migration, dms…" autocomplete="off">
+          </div>
+
+          <!-- Waiting for customer -->
+          <div class="flag-row js-more">
+            <label class="wfc-label">
+              <input type="checkbox" id="modal-waiting-customer">
+              <span data-i18n="modal.waiting_customer">Wartet auf Rückmeldung</span>
+            </label>
+          </div>
+
+          <!-- Participants -->
+          <div class="form-group js-more task-extra" id="participants-section" data-help="modal.more">
+            <label data-i18n="modal.participants">Beteiligte</label>
+            <div id="modal-participants" class="participant-chips"></div>
+          </div>
+
+        </div><!-- /task-col-main -->
+
+      </div><!-- /task-cols -->
+
+      <!-- Neuanlage: deckt die zunächst verborgenen Felder auf -->
+      <button type="button" id="task-more-toggle" class="more-toggle" aria-expanded="false"
+              data-on-click="showAllTaskFields()" data-i18n="modal.show_all_fields" style="display:none;"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>Alle Felder anzeigen</button>
+
+      <!-- Verlauf & Details: alles, was selten gelesen und nie beim Anlegen gebraucht wird -->
+      <div id="task-detail-band">
+
+        <!-- Unteraufgaben -->
+        <div class="form-group task-extra" id="subtasks-section" data-help="modal.subtasks" style="display:none;">
+          <label data-i18n="modal.subtasks">Unteraufgaben</label>
+          <div id="subtasks-list"></div>
+        </div>
+
+        <!-- Aufgabenverkettung: Vorgänger (müssen zuerst fertig sein) / Nachfolger (warten auf diese Aufgabe) -->
+        <div class="form-group task-extra" id="deps-section" data-help="modal.deps" style="display:none;">
+          <label data-i18n="deps.title">Verkettung</label>
+          <p id="deps-warn" class="field-hint dep-warn" role="status" hidden></p>
+          <p id="deps-replan" class="field-hint dep-warn" role="status" hidden><span data-i18n="deps.conflict_note">In dieser Kette sind Aufgaben vor dem Ende ihres Vorgängers geplant.</span>
+            <button type="button" class="btn-ghost-sm" data-on-click="replanSuccessors()" data-i18n="deps.replan">Nachfolger neu planen</button></p>
+          <div class="dep-grid" id="deps-list">
+            <div class="dep-col">
+              <div class="dep-head" data-i18n="deps.pred_head">Vorgänger — zuerst erledigen</div>
+              <div id="deps-pred"></div>
+              <div class="customer-suggest-wrap dep-add">
+                <input id="dep-input-pred" type="text" role="combobox" aria-expanded="false" aria-controls="dep-suggest-pred" autocomplete="off"
+                       data-i18n-al="deps.add_pred" aria-label="Vorgänger suchen und hinzufügen …" data-i18n-ph="deps.add_pred" placeholder="Vorgänger suchen und hinzufügen …"
+                       data-on-input="depSuggest('pred')" data-on-focus="depSuggest('pred')" data-on-blur="later(150, '_depClose', 'pred')" data-on-keydown="depKey(event,'pred')">
+                <div id="dep-suggest-pred" class="customer-suggest dep-suggest hidden" role="listbox"></div>
+              </div>
+            </div>
+            <div class="dep-col">
+              <div class="dep-head" data-i18n="deps.succ_head">Nachfolger — warten auf diese Aufgabe</div>
+              <div id="deps-succ"></div>
+              <div class="customer-suggest-wrap dep-add">
+                <input id="dep-input-succ" type="text" role="combobox" aria-expanded="false" aria-controls="dep-suggest-succ" autocomplete="off"
+                       data-i18n-al="deps.add_succ" aria-label="Nachfolger suchen und hinzufügen …" data-i18n-ph="deps.add_succ" placeholder="Nachfolger suchen und hinzufügen …"
+                       data-on-input="depSuggest('succ')" data-on-focus="depSuggest('succ')" data-on-blur="later(150, '_depClose', 'succ')" data-on-keydown="depKey(event,'succ')">
+                <div id="dep-suggest-succ" class="customer-suggest dep-suggest hidden" role="listbox"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Alles, was es noch nicht gibt, als eine Zeile statt als leere Abschnitte
+             (modal.js _renderTaskExtras) -->
+        <div id="task-add-row" class="task-add-row" role="group" aria-labelledby="task-add-label" style="display:none;">
+          <span id="task-add-label" data-i18n="modal.add_row">Hinzufügen</span>
+          <button type="button" class="btn-ghost-sm" data-help="modal.subtasks" id="btn-add-subtask" data-on-click="addSubtask()" data-i18n="modal.add_subtask"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Unteraufgabe</button>
+          <button type="button" class="btn-ghost-sm" data-help="modal.change_request" id="btn-add-change-request" data-on-click="addSubtask(true)" data-i18n="cr.label"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nachtrag</button>
+          <button type="button" class="btn-ghost-sm" id="btn-add-deps" data-help="modal.deps" data-on-click="showTaskExtra('deps')"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="deps.title">Verkettung</span></button>
+          <button type="button" class="btn-ghost-sm" id="btn-add-participants" data-on-click="showTaskExtra('participants')"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="modal.participants">Beteiligte</span></button>
+        </div>
+
+        <!-- Herkunft aus „Auftrag einlesen" (orders.js) -->
+        <div class="form-group" id="sources-section" data-help="orders.files" style="display:none;">
+          <label data-i18n="ord.source">Quelle</label>
+          <ul id="sources-list" class="ord-sources"></ul>
+        </div>
+
+        <!-- Budgetverlauf (Änderungen am Aufwand) -->
+        <div class="form-group" id="budget-history-section" data-help="modal.budget" style="display:none;">
+          <label data-i18n="modal.budget_history">Budgetverlauf</label>
+          <div id="budget-history-list"></div>
+        </div>
+
+        <!-- Activity log -->
+        <div class="form-group" id="activity-section" style="display:none;">
+          <label data-i18n="modal.activity">Aktivität</label>
+          <div id="activity-list"></div>
+        </div>
+
+      </div><!-- /task-detail-band -->
+
+    </div><!-- /modal-body -->
+
+    <!-- Fehler beim Speichern: Dialog bleibt offen, Eingaben bleiben stehen -->
+    <div id="modal-form-msg" class="modal-msg" role="alert" hidden></div>
+
+    <div class="modal-footer">
+      <button id="btn-email" class="btn btn-email" data-on-click="showEmail()" data-i18n="modal.send_email"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>E-Mail senden</button>
+      <div class="spacer"></div>
+      <button class="btn btn-cancel" data-on-click="closeModal()" data-i18n="common.cancel">Abbrechen</button>
+      <button class="btn btn-save"   data-on-click="saveTask()" data-i18n="common.save">Speichern</button>
+    </div>
+
+    </div><!-- /task-flow -->
+   </div><!-- /task-shell -->
+
+  </div>
+</div>
+
+<!-- ── Benutzereinstellungen (Menü links in der grauen Fläche, DESIGN.md Regel 9) ── -->
+<div id="pw-backdrop" class="modal-backdrop hidden">
+  <div class="modal modal--settings" role="dialog" aria-modal="true">
+   <div id="us-shell" class="mask-shell">
+
+    <aside id="us-panel" class="mask-panel" data-i18n-al="settings.nav_region" aria-label="Einstellungen">
+      <nav class="mask-nav" id="us-nav">
+        <button type="button" class="mask-nav-item" data-us-nav="profile" data-on-click="switchUserSettingsSec('profile')"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span data-i18n="settings.nav.profile">Profil</span></button>
+        <button type="button" class="mask-nav-item" id="us-nav-skills" data-us-nav="skills" data-on-click="switchUserSettingsSec('skills')"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg><span data-i18n="settings.nav.skills">Fähigkeiten</span></button>
+        <button type="button" class="mask-nav-item" data-us-nav="appearance" data-on-click="switchUserSettingsSec('appearance')"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a7 7 0 0 0 0 20 2 2 0 0 0 2-2v-1a2 2 0 0 1 2-2h1a4 4 0 0 0 4-4 10 10 0 0 0-9-11Z"/></svg><span data-i18n="settings.nav.appearance">Sprache &amp; Darstellung</span></button>
+        <button type="button" class="mask-nav-item" id="us-nav-calfeed" data-us-nav="calfeed" data-on-click="switchUserSettingsSec('calfeed')"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span data-i18n="settings.nav.calfeed">Kalender-Abo</span></button>
+        <button type="button" class="mask-nav-item" id="us-nav-calendar" data-us-nav="calendar" data-on-click="switchUserSettingsSec('calendar')"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span data-i18n="settings.nav.calendar">Kalender verbinden</span></button>
+        <button type="button" class="mask-nav-item" data-us-nav="briefing" data-on-click="switchUserSettingsSec('briefing')"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg><span data-i18n="settings.nav.briefing">Wochenbriefing</span></button>
+        <button type="button" class="mask-nav-item" data-us-nav="password" data-on-click="switchUserSettingsSec('password')"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span data-i18n="settings.nav.password">Passwort</span></button>
+        <button type="button" class="mask-nav-item" data-us-nav="twofa" data-on-click="switchUserSettingsSec('twofa')"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg><span data-i18n="settings.nav.twofa">Zwei Faktoren</span></button>
+      </nav>
+    </aside>
+
+    <div class="mask-content">
+    <div class="modal-header">
+      <h2 data-i18n="settings.title"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>Benutzereinstellungen</h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" id="pw-close" data-on-click="closePasswordDialog()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="pw-forced-hint" style="display:none;font-size:12px;color:#c8392b;margin-bottom:10px;" data-i18n="pw.forced_hint">
+        Dein Passwort wurde vom Administrator vergeben — bitte lege jetzt ein eigenes fest.
+      </p>
+
+      <section data-us-sec="profile">
+        <h3 class="us-sec-title" data-i18n="settings.nav.profile">Profil</h3>
+        <dl class="us-ident" id="us-ident">
+          <dt data-i18n="settings.ident_user">Angemeldet als</dt><dd id="us-ident-user"></dd>
+          <dt data-i18n="settings.ident_emp">Verbunden mit Mitarbeiter</dt><dd id="us-ident-emp"></dd>
+        </dl>
+        <div class="form-group">
+          <label data-i18n="settings.avatar_label">Profilbild</label>
+          <div class="us-avatar-row">
+            <span class="us-avatar" id="us-avatar-preview" aria-hidden="true"></span>
+            <div class="us-avatar-actions">
+              <input type="file" id="us-avatar-file" accept="image/png,image/jpeg,image/webp" style="display:none" tabindex="-1" aria-hidden="true" data-on-change="uploadAvatar(this)">
+              <button type="button" class="btn btn-cancel" data-on-click="clickEl('us-avatar-file')" data-i18n="settings.avatar_choose">Bild auswählen</button>
+              <button type="button" class="btn btn-cancel" id="us-avatar-remove" data-on-click="removeAvatar()" data-i18n="settings.avatar_remove">Entfernen</button>
+            </div>
+          </div>
+          <label class="us-check" for="us-avatar-public">
+            <input type="checkbox" id="us-avatar-public" data-on-change="setAvatarPublic(this.checked)">
+            <span data-i18n="settings.avatar_public">Profilbild auch für Kollegen anzeigen (Spaltenköpfe und Aufgaben)</span>
+          </label>
+          <p class="us-hint" data-i18n="settings.avatar_hint">Ohne Freigabe siehst nur du dein Bild — oben rechts im Konto-Menü.</p>
+        </div>
+      </section>
+
+      <section data-us-sec="skills" hidden>
+        <h3 class="us-sec-title" data-i18n="settings.nav.skills">Fähigkeiten</h3>
+        <div id="us-skills" class="form-group">
+          <label data-i18n="settings.skills_label">Meine Fähigkeiten</label>
+          <div class="us-chips" id="us-skills-chips"></div>
+          <div id="us-skill-edit" class="us-skill-edit" hidden>
+            <div class="us-hint" id="us-skill-edit-label"></div>
+            <div style="display:flex;gap:6px;">
+              <input type="text" id="us-skill-edit-new" style="flex:1;min-width:0;" maxlength="60" autocomplete="off" data-i18n-ph="settings.skills_change_ph" placeholder="Ändern in …" data-on-keydown="pressEnter(event, 'submitSkillChange', 'replace')">
+              <button type="button" class="btn btn-cancel" data-on-click="submitSkillChange('replace')" data-i18n="settings.skills_change_btn">Änderung beantragen</button>
+            </div>
+            <div style="display:flex;gap:6px;margin-top:6px;">
+              <button type="button" class="btn btn-cancel" data-on-click="submitSkillChange('remove')" data-i18n="settings.skills_remove_btn">Entfernen beantragen</button>
+              <button type="button" class="btn btn-cancel" data-on-click="closeSkillEdit()" data-i18n="common.cancel">Abbrechen</button>
+            </div>
+          </div>
+          <p class="us-hint" data-i18n="settings.skills_chip_hint">Auf eine Fähigkeit klicken, um eine Änderung oder das Entfernen zu beantragen — ein Administrator entscheidet.</p>
+          <label for="us-skills-new" style="margin-top:12px;" data-i18n="settings.skills_add_label">Neue Fähigkeit hinzufügen</label>
+          <div style="display:flex;gap:6px;">
+            <input type="text" id="us-skills-new" style="flex:1;min-width:0;" maxlength="400" autocomplete="off" data-i18n-ph="settings.skills_ph" placeholder="Neue Fähigkeiten, kommagetrennt" data-on-keydown="pressEnter(event, 'addMySkills')">
+            <button type="button" class="btn btn-cancel" data-on-click="addMySkills()" data-i18n="settings.skills_add">Hinzufügen</button>
+          </div>
+          <p class="us-hint" data-i18n="settings.skills_hint">Neue Fähigkeiten werden sofort an dein Profil angehängt und bei der KI-Verteilung berücksichtigt. Bestehende Einträge ändert nur ein Administrator auf Antrag.</p>
+          <label for="us-skills-req" style="margin-top:12px;" data-i18n="settings.skills_req_label">Änderung beschreiben</label>
+          <textarea id="us-skills-req" rows="2" maxlength="500" data-i18n-ph="settings.skills_req_ph" placeholder="z. B. „SQL“ soll „SQL Server Administration“ heißen, „DMS“ streichen"></textarea>
+          <div style="margin-top:6px;"><button type="button" class="btn btn-cancel" id="us-skills-req-btn" data-on-click="submitSkillFree()" data-i18n="settings.skills_req_btn">Antrag senden</button></div>
+          <p class="us-hint" data-i18n="settings.skills_req_hint">Die KI gleicht deine Beschreibung mit den vorhandenen Fähigkeiten ab. Ein Administrator bestätigt die Änderung.</p>
+          <label style="margin-top:12px;" data-i18n="settings.skills_reqs_label">Meine Anträge</label>
+          <div id="us-skills-reqs" class="us-reqs"></div>
+        </div>
+      </section>
+
+      <section data-us-sec="appearance" hidden>
+        <h3 class="us-sec-title" data-i18n="settings.nav.appearance">Sprache &amp; Darstellung</h3>
+        <div class="form-group">
+          <label for="us-lang" data-i18n="settings.language">Sprache</label>
+          <select id="us-lang" data-on-change="setLanguage(this.value)"></select>
+        </div>
+        <div class="form-group">
+          <label data-i18n="settings.appearance">Erscheinungsbild</label>
+          <div class="theme-seg" id="us-theme">
+            <button type="button" data-theme="light"  data-on-click="setTheme('light')"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><span data-i18n="settings.theme_light">Hell</span></button>
+            <button type="button" data-theme="dark"   data-on-click="setTheme('dark')"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span data-i18n="settings.theme_dark">Dunkel</span></button>
+            <button type="button" data-theme="system" data-on-click="setTheme('system')"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span data-i18n="settings.theme_system">System</span></button>
+          </div>
+        </div>
+      </section>
+
+      <section data-us-sec="calfeed" hidden>
+        <h3 class="us-sec-title" data-i18n="settings.nav.calfeed">Kalender-Abo</h3>
+        <div id="us-calfeed" class="form-group" style="display:none;">
+          <label data-i18n="settings.calfeed_label">Kalender-Abo</label>
+          <p id="calfeed-hint" style="font-size:12px;color:var(--muted);margin:0 0 8px;" data-i18n="settings.calfeed_hint">
+            Ein Abo in Outlook/Google Kalender zeigt deine offenen, terminierten Aufgaben — einseitig, der Dispatcher ist die Quelle.
+          </p>
+          <div id="calfeed-none">
+            <button type="button" class="btn btn-cancel" data-on-click="generateCalendarFeed()" data-i18n="settings.calfeed_create">Kalender-Abo erzeugen</button>
+          </div>
+          <div id="calfeed-url-box" style="display:none;">
+            <div style="display:flex;gap:6px;">
+              <input id="calfeed-url" type="text" readonly style="flex:1;min-width:0;">
+              <button type="button" class="btn btn-cancel" data-on-click="copyCalendarFeedUrl()" data-i18n="settings.calfeed_copy">Kopieren</button>
+            </div>
+            <p style="font-size:11px;color:var(--muted);margin:6px 0 0;" data-i18n="settings.calfeed_once">Diese Adresse wird nur jetzt angezeigt — bei Bedarf neu erzeugen.</p>
+          </div>
+          <div id="calfeed-active" style="display:none;">
+            <p style="font-size:12px;margin:0 0 8px;" data-i18n="settings.calfeed_active_hint">Kalender-Abo ist aktiv.</p>
+            <button type="button" class="btn btn-cancel" style="margin-right:6px;" data-on-click="generateCalendarFeed()" data-i18n="settings.calfeed_regenerate">Neu erzeugen</button>
+            <button type="button" class="btn btn-cancel" data-on-click="revokeCalendarFeed()" data-i18n="settings.calfeed_revoke">Deaktivieren</button>
+          </div>
+        </div>
+      </section>
+
+      <section data-us-sec="calendar" hidden>
+        <h3 class="us-sec-title" data-i18n="settings.nav.calendar">Kalender verbinden</h3>
+        <div id="us-calcon"></div>
+      </section>
+
+      <section data-us-sec="briefing" data-help="board.settings.briefing" hidden>
+        <h3 class="us-sec-title" data-i18n="settings.nav.briefing">Wochenbriefing</h3>
+        <div id="us-briefing" class="form-group"></div>
+      </section>
+
+      <section data-us-sec="twofa" hidden>
+        <h3 class="us-sec-title" data-i18n="settings.nav.twofa">Zwei Faktoren</h3>
+        <div id="us-2fa"></div>
+      </section>
+
+      <section data-us-sec="password" hidden>
+        <h3 class="us-sec-title" data-i18n="pw.title">Passwort ändern</h3>
+        <div class="form-group">
+          <label for="pw-old" data-i18n="pw.current">Aktuelles Passwort</label>
+          <input id="pw-old" type="password" autocomplete="current-password">
+        </div>
+        <div class="form-group">
+          <label for="pw-new" data-i18n="pw.new">Neues Passwort (min. 6 Zeichen)</label>
+          <input id="pw-new" type="password" autocomplete="new-password">
+        </div>
+        <div class="form-group">
+          <label for="pw-new2" data-i18n="pw.repeat">Neues Passwort wiederholen</label>
+          <input id="pw-new2" type="password" autocomplete="new-password">
+        </div>
+        <div id="pw-error" style="display:none;font-size:12px;color:#a4262c;"></div>
+      </section>
+    </div>
+    <div class="modal-footer">
+      <div class="spacer"></div>
+      <button class="btn btn-cancel" id="pw-cancel" data-on-click="closePasswordDialog()" data-i18n="common.close">Schließen</button>
+      <button class="btn btn-save" id="pw-save" data-on-click="savePassword()" data-i18n="pw.title_btn">Passwort ändern</button>
+    </div>
+    </div>
+   </div>
+  </div>
+</div>
+
+<!-- ── Ersteinrichtung: Sprachwahl (bewusst zweisprachig, kein i18n) ──────── -->
+<div id="setup-lang-backdrop" class="modal-backdrop hidden">
+  <div class="modal" style="max-width:440px;">
+    <div class="modal-header">
+      <h2><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>Sprache / Language</h2>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;margin-bottom:14px;">
+        Willkommen! Wähle die Sprache für die Oberfläche und die KI-Vorlagen (Prompts).<br>
+        Welcome! Choose the language for the interface and the KI templates (prompts).
+      </p>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:16px;">
+        Die Prompt-Vorlagen lassen sich später jederzeit im Admin-Bereich ändern oder zurücksetzen.<br>
+        You can change or reset the prompt templates anytime later in the admin area.
+      </p>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;margin-bottom:14px;">
+        <input type="checkbox" id="setup-help-mail" style="width:auto;margin-top:2px;">
+        <span>Benutzer dürfen unklare Antworten des Hilfe-Assistenten per E-Mail an den Hersteller melden
+          (über das eigene E-Mail-Programm; Namen, Adressen und Nummern werden geschwärzt; die App sendet nichts selbst).
+          Jederzeit änderbar unter Admin → KI-Einstellungen.<br>
+          Users may report unclear answers of the help assistant to the vendor by e-mail
+          (via their own e-mail program; names, addresses and numbers are blacked out; the app sends nothing itself).
+          Can be changed any time under Admin → KI Settings.</span>
+      </label>
+      <div id="setup-lang-error" style="display:none;font-size:12px;color:#a4262c;margin-bottom:10px;"></div>
+    </div>
+    <div class="modal-footer">
+      <div class="spacer"></div>
+      <button class="btn btn-save" id="setup-lang-de" data-on-click="chooseSetupLanguage('de')">Deutsch</button>
+      <button class="btn btn-save" id="setup-lang-en" data-on-click="chooseSetupLanguage('en')">English</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Lizenzhinweise (Erst-Login, nicht schließbar) ──────────────────── -->
+<div id="terms-backdrop" class="modal-backdrop hidden">
+  <div class="modal" style="max-width:720px;">
+    <div class="modal-header">
+      <h2><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Lizenz und Hinweise / License and Notices</h2>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">
+        Plan and Dispatch AI ist freie Software unter der AGPL-3.0. Bitte lies die Hinweise, bevor du fortfährst.<br>
+        Plan and Dispatch AI is free software under the AGPL-3.0. Please read the notices before you continue.
+      </p>
+      <div id="terms-body" class="md-doc" style="max-height:52vh;overflow:auto;border:1px solid var(--border,#e1dfdd);border-radius:6px;padding:14px 16px;font-size:13px;"></div>
+      <label style="display:flex;align-items:flex-start;gap:8px;margin-top:14px;font-size:13px;cursor:pointer;">
+        <input type="checkbox" id="terms-agree" style="margin-top:2px;">
+        <span>Ich habe die Lizenz und die Hinweise zur Kenntnis genommen. / I have taken note of the license and the notices.</span>
+      </label>
+      <div id="terms-error" style="display:none;font-size:12px;color:#a4262c;margin-top:10px;"></div>
+    </div>
+    <div class="modal-footer">
+      <div class="spacer"></div>
+      <button class="btn btn-save" id="terms-confirm" data-on-click="acceptTerms()" disabled>Weiter / Continue</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Rechts-Viewer (Impressum / Lizenz, schließbar) ─────────── -->
+<div id="legal-backdrop" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:720px;">
+    <div class="modal-header">
+      <h2 id="legal-title"></h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeLegal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="legal-body" class="md-doc" style="max-height:60vh;overflow:auto;font-size:13px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Archiv ────────────────────────────────────────────────────────────── -->
+<div id="archive-backdrop" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:820px;">
+    <div class="modal-header">
+      <h2 data-i18n="archive.title"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>Archiv — erledigte Aufgaben</h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeArchive()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <div class="form-group" style="flex:1;min-width:220px;margin:0;"><input id="archive-search" type="search" data-i18n-ph="archive.search_ph" placeholder="Archiv durchsuchen…" autocomplete="off"></div>
+        <button class="btn btn-save" data-on-click="archiveOldTasks()" data-i18n="archive.archive_old">Erledigte älter als 4 Wochen archivieren</button>
+      </div>
+      <div id="archive-msg" class="hint" style="margin:8px 0 4px;"></div>
+      <div id="archive-list" style="max-height:55vh;overflow-y:auto;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Zeiterfassungs-Export (☰-Menü) ────────────────────────────────────── -->
+<div id="time-export-backdrop" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:420px;">
+    <div class="modal-header">
+      <h2 data-i18n="tex.title"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Zeiterfassungs-Export</h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeTimeExport()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="hint" style="margin:0 0 12px;" data-i18n="tex.hint">Excel mit allen Zeiteinträgen inkl. Nummer, Aufgabe, Leistungstext und Über-Budget-Begründung.</p>
+      <div class="form-group">
+        <label for="tex-since" data-i18n="tex.from">Von</label>
+        <input id="tex-since" type="date">
+      </div>
+      <div class="form-group">
+        <label for="tex-until" data-i18n="tex.to">Bis</label>
+        <input id="tex-until" type="date">
+      </div>
+      <div class="form-group">
+        <label for="tex-employee" data-i18n="tex.employee">Mitarbeiter</label>
+        <select id="tex-employee"></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <div class="spacer"></div>
+      <button class="btn btn-cancel" data-on-click="closeTimeExport()" data-i18n="tex.cancel">Abbrechen</button>
+      <button class="btn btn-save" data-on-click="runTimeExport()" data-i18n="tex.export"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Excel exportieren</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Zeitauswertung (☰-Menü, Issue #23) ─────────────────────────────────── -->
+<div id="time-report-backdrop" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="trp-title" style="max-width:860px;">
+    <div class="modal-header">
+      <h2 id="trp-title" data-i18n="trp.title">Zeitauswertung</h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeTimeReport()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="trp-range">
+        <div class="form-group"><label for="trp-since" data-i18n="tex.from">Von</label><input id="trp-since" type="date" data-on-change="loadTimeReport()"></div>
+        <div class="form-group"><label for="trp-until" data-i18n="tex.to">Bis</label><input id="trp-until" type="date" data-on-change="loadTimeReport()"></div>
+        <button type="button" class="btn btn-ghost btn-sm" data-on-click="timeReportMonth(-1)" data-i18n="trp.last_month">Vormonat</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-on-click="timeReportMonth(0)" data-i18n="trp.this_month">Dieser Monat</button>
+      </div>
+      <div id="trp-body" aria-live="polite"></div>
+    </div>
+    <div class="modal-footer">
+      <div class="spacer"></div>
+      <button class="btn btn-cancel" data-on-click="closeTimeReport()" data-i18n="common.close">Schließen</button>
+      <button class="btn btn-save" data-on-click="exportTimeReport()" data-i18n="tex.export"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Excel exportieren</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Auto-Dispatch: mit/ohne Mitarbeiterplanung ────────────────────────── -->
+<div id="auto-dispatch-backdrop" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:540px;">
+    <div class="modal-header">
+      <h2 data-i18n="blk.dispatch_choice_title"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M21 3l-7 7"/><path d="M3 3l7 7"/><path d="M12 22v-8"/><path d="M9 17l3-3 3 3"/></svg>Auto-Verteilung</h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeAutoDispatch()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="hint" style="margin:0 0 12px;" data-i18n="blk.dispatch_choice_hint">Aufgaben aus dem Eingang per KI aufbereiten. Mit Mitarbeiterplanung werden sie zusätzlich einem passenden Mitarbeiter zugeordnet; ohne bleiben sie zur manuellen Zuordnung im Eingang.</p>
+      <label class="dp-parked-row"><input type="checkbox" id="dp-parked"> <span data-i18n="blk.dp_parked">Auch als „manuell planen" markierte Aufgaben einbeziehen</span></label>
+      <p class="hint" style="margin:10px 0 0;" data-i18n="blk.dispatch_choice_bg">Die Planung läuft im Hintergrund weiter. Sobald sie fertig ist, meldet sich die Glocke oben rechts — dort prüfst und bestätigst du das Ergebnis.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" data-on-click="runAutoDispatch(false)" data-i18n="blk.dispatch_without">Ohne — nur befüllen</button>
+      <div class="spacer"></div>
+      <button class="btn btn-cancel" data-on-click="closeAutoDispatch()" data-i18n="blk.dispatch_cancel">Abbrechen</button>
+      <button class="btn btn-save" data-on-click="runAutoDispatch(true)" data-i18n="blk.dispatch_with">Mit Mitarbeiterplanung</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── +1 Woche: E-Mail-Erinnerung nachfragen ────────────────────────────────
+     Der +1W-Knopf auf der Kachel tat zwei unabhängige Dinge auf einen Klick:
+     Frist verschieben UND ungefragt einen Mail-Entwurf öffnen. Die Frist ist
+     der Zweck des Knopfes, die Erinnerung eine eigene Entscheidung.
+     Statisch hier — a11y.js zählt die Dialoge einmalig bei initA11y() auf. -->
+<div id="snooze-mail-backdrop" class="modal-backdrop hidden">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header">
+      <h2 data-i18n="board.snooze_ask_title">Frist verschoben</h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeSnoozeMail()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="snooze-ask-text" class="hint" style="margin:0;"></p>
+    </div>
+    <div class="modal-footer" style="gap:8px;">
+      <div class="spacer"></div>
+      <button class="btn btn-cancel" data-on-click="closeSnoozeMail()" data-i18n="board.snooze_ask_no">Ohne E-Mail</button>
+      <button class="btn btn-save" data-on-click="snoozeSendMail()" data-i18n="board.snooze_ask_yes">E-Mail vorbereiten</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Auto-Dispatch: Bestätigungsmaske ──────────────────────────────────────
+     Muss STATISCH hier stehen: a11y.js zählt die Dialoge einmalig bei initA11y()
+     auf — ein später eingefügter Dialog bekäme weder Rolle noch Beschriftung noch
+     Fokusfalle. Rolle/aria-modal/aria-labelledby setzt a11y.js selbst. -->
+<div id="dispatch-preview-backdrop" class="modal-backdrop hidden">
+  <div class="modal" style="max-width:1000px;">
+    <div class="modal-header">
+      <h2 data-i18n="blk.dp_title">Auto-Verteilung — Zuordnung prüfen</h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="dpClose()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="dp-progress" class="dp-progress" role="status" aria-live="polite"></div>
+      <p class="hint" id="dp-hint" style="margin:0 0 10px;" data-i18n="blk.dp_hint">Die KI hat die Felder bereits befüllt. Nur die Mitarbeiterzuordnung wartet auf deine Bestätigung — Schließen hebt das Ergebnis unter der Glocke auf, Verwerfen lässt die Aufgaben unzugewiesen im Eingang.</p>
+      <p class="hint dp-stale" id="dp-stale" hidden data-i18n="blk.dp_stale">Diese Planung ist älter als 24 Stunden — die Kapazitätslage kann sich inzwischen geändert haben.</p>
+      <div id="dp-summary" class="import-summary"></div>
+      <div id="dp-msg" class="modal-msg" role="alert" hidden></div>
+      <div class="import-table-wrap">
+        <table class="import-table" id="dp-table"></table>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="btn-dp-discard" data-on-click="dpDiscard()" data-i18n="blk.dp_discard">Planung verwerfen</button>
+      <div class="spacer"></div>
+      <button class="btn btn-cancel" id="btn-dp-cancel" data-on-click="dpClose()" data-i18n="blk.dp_close">Schließen</button>
+      <button class="btn btn-save" id="btn-dp-confirm" data-on-click="dpConfirm()" data-i18n="blk.dp_confirm" disabled>Zuordnung bestätigen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Filter-Dialog (Status / Team / Sortierung / Projekt) ──────────────── -->
+<div id="filter-backdrop" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:420px;">
+    <div class="modal-header">
+      <h2 data-i18n="filterdlg.title">Filter</h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeFilterDialog()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="filter-status" data-i18n="filterdlg.status">Status</label>
+        <select id="filter-status">
+          <option value="" data-i18n="filter.status_all">Alle Status</option>
+          <option value="offen" data-i18n="filter.status_open">Offen</option>
+          <option value="Erledigt" data-i18n="filter.status_done">Erledigt</option>
+          <option value="Zurückgestellt" data-i18n="filter.status_onhold">Zurückgestellt</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="filter-team" data-i18n="filterdlg.team">Team</label>
+        <select id="filter-team">
+          <option value="" data-i18n="filter.teams_all">Alle Teams</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="filter-sort" data-i18n="filterdlg.sort">Sortierung</label>
+        <select id="filter-sort">
+          <option value="manual" data-i18n="sort.manual">Sortierung: Manuell</option>
+          <option value="priority" data-i18n="sort.priority">Sortierung: Priorität</option>
+          <option value="due_date" data-i18n="sort.due">Sortierung: Fälligkeit</option>
+          <option value="customer" data-i18n="sort.customer">Sortierung: Kunde</option>
+          <option value="created" data-i18n="sort.created">Sortierung: Neueste zuerst</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="filter-project" data-i18n="filterdlg.project">Projekt</label>
+        <span class="customer-suggest-wrap">
+          <input id="filter-project" type="search" data-i18n-ph="filterdlg.project_ph" placeholder="Projekt suchen…" autocomplete="off">
+          <div id="project-suggest" class="customer-suggest hidden"></div>
+        </span>
+      </div>
+      <div class="form-group">
+        <label class="filter-check"><input type="checkbox" id="filter-change-request"> <span data-i18n="cr.filter">Nur Nachträge</span></label>
+      </div>
+    </div>
+    <div class="modal-footer" style="flex-wrap:wrap;gap:8px;">
+      <button class="btn btn-ghost" data-on-click="resetFilterDialog()" data-i18n="filterdlg.reset">Zurücksetzen</button>
+      <div class="spacer"></div>
+      <button class="btn btn-save" data-on-click="applyFilterDialog()" data-i18n="filterdlg.apply">Anwenden</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Zeiterfassung (Untermaske pro Ticket) ───────────────────────────────
+     Farbflaeche + Inhalt (Masken-Muster, DESIGN.md; zweite Maske nach dem
+     Aufgabendialog). Links wer/wann/wie viel, rechts der Inhalt: Kopf-/
+     Fusszeile, Leistungstext, Buchungsliste, Summen. -->
+<div id="time-backdrop" class="modal-backdrop hidden">
+  <div class="modal modal--wide" role="dialog" aria-modal="true">
+   <div id="time-shell" class="mask-shell">
+
+    <aside id="time-panel" class="mask-panel" data-i18n-al="time.panel_region" aria-label="Datum, Mitarbeiter und Dauer">
+      <div class="form-group">
+        <label for="time-date" data-i18n="time.date">Datum</label>
+        <input id="time-date" type="date">
+      </div>
+      <div class="form-group">
+        <label for="time-employee" data-i18n="time.employee">Mitarbeiter</label>
+        <select id="time-employee"></select>
+      </div>
+      <div class="form-group">
+        <label for="time-activity" data-i18n="time.activity">Leistungsart</label>
+        <select id="time-activity"></select>
+      </div>
+      <div class="form-group">
+        <label for="time-start" data-i18n="time.from">Von</label>
+        <input id="time-start" type="time" step="900">
+      </div>
+      <div class="form-group">
+        <label for="time-end" data-i18n="time.to">Bis</label>
+        <input id="time-end" type="time" step="900">
+      </div>
+      <div class="form-group">
+        <label for="time-hours" data-i18n="time.duration">Dauer (h)</label>
+        <input id="time-hours" type="number" step="0.25" min="0.25" max="24" data-i18n-ph="time.duration_ph" placeholder="z. B. 1,5">
+      </div>
+    </aside>
+
+    <div id="time-flow" class="mask-content">
+
+      <div class="modal-header">
+        <h2><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-i18n="time.title">Zeiterfassung</span> — <span id="time-task-title"></span></h2>
+        <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeTimeTracking()">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div id="time-release-msg" class="time-msg time-release-msg" role="status" hidden></div>
+        <div class="time-text-row">
+          <label for="time-text" data-i18n="time.text_label">Leistungstext</label>
+          <textarea id="time-text" rows="2" maxlength="2000" data-i18n-ph="time.text_ph" placeholder="Leistungstext — was wurde gemacht?"></textarea>
+        </div>
+        <div id="time-budget-row" class="time-text-row time-budget-row hidden">
+          <label for="time-budget-reason" data-i18n="time.budget_reason_label">⚠️ Budgetüberschreitung — Begründung (Pflicht, nachträglich nur durch Admins änderbar)</label>
+          <textarea id="time-budget-reason" rows="2" maxlength="500" data-i18n-ph="time.budget_reason_ph" placeholder="Warum wird das Budget überschritten?"></textarea>
+        </div>
+        <div class="hint" data-i18n="time.hint">Von/Bis in 15-Minuten-Schritten — oder nur die Dauer eintragen (Zeit wird ab 00:00 ermittelt). Krumme Werte werden auf 15 Minuten gerundet. „Speichern mit KI-Text" formuliert den Leistungstext vor dem Speichern aus.</div>
+        <div id="time-form-msg" class="time-msg" style="display:none;"></div>
+        <div id="time-list"></div>
+        <div id="time-sums"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-ghost-sm" id="time-save-ai-btn" data-on-click="saveTimeEntry(true)" data-i18n="time.save_ai"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>Speichern mit KI-Text</button>
+        <div class="spacer"></div>
+        <button class="btn btn-cancel" id="time-close-btn" data-on-click="closeTimeTracking()" data-i18n="common.cancel">Abbrechen</button>
+        <button class="btn btn-cancel" id="time-cancel-btn" data-on-click="resetTimeForm()" style="display:none;" data-i18n="common.cancel">Abbrechen</button>
+        <button class="btn btn-save" id="time-save-btn" data-on-click="saveTimeEntry(false)" data-i18n="common.save">Speichern</button>
+      </div>
+
+    </div><!-- /time-flow -->
+   </div><!-- /time-shell -->
+  </div>
+</div>
+
+<!-- ── Aktionsliste: betroffene Aufgaben einer Abwesenheit (absconflicts.js) ──
+     Zeile je Aufgabe mit Frist im Abwesenheitszeitraum: ignorieren / verschieben /
+     umverteilen. Tabelle statt Farbfläche — wie die Bestätigungsmaske der
+     Auto-Verteilung, deren Redewendungen (Kapazitätszelle, Zweitdurchgang der
+     Auswahl) hier wiederkehren. -->
+<div id="abs-conflicts-backdrop" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:1100px;">
+    <div class="modal-header">
+      <h2><span data-i18n="ac.title">Betroffene Aufgaben klären</span> <span id="ac-who" class="ac-who"></span></h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeAbsConflicts()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="hint" style="margin:0 0 10px;" data-i18n="ac.hint">Diese Aufgaben sind während der Abwesenheit fällig. Je Zeile entscheiden: ignorieren lässt alles, wie es ist; verschieben setzt eine neue Frist; umverteilen gibt die Aufgabe an jemand anderen. Geschrieben wird erst beim Übernehmen.</p>
+      <div class="ac-bulk">
+        <span data-i18n="ac.all">Alle Zeilen:</span>
+        <button type="button" class="btn-ghost-sm" data-on-click="acSetAll('ignore')" data-i18n="ac.act_ignore">Ignorieren</button>
+        <button type="button" class="btn-ghost-sm" data-on-click="acSetAll('shift')" data-i18n="ac.act_shift">Verschieben</button>
+        <span class="ac-bulk-sep" aria-hidden="true"></span>
+        <button type="button" class="btn-ghost-sm ac-ai-btn" id="ac-ai" data-on-click="acAiPropose()" hidden data-i18n-title="ac.ai_tt"><span class="ac-ai-label" data-i18n="ac.ai_btn">KI-Vorschlag</span></button>
+      </div>
+      <div id="ac-summary" class="import-summary"></div>
+      <div id="ac-msg" class="modal-msg" role="alert" hidden></div>
+      <div class="import-table-wrap">
+        <table class="import-table ac-table" id="ac-table"></table>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <div class="spacer"></div>
+      <button class="btn btn-cancel" data-on-click="closeAbsConflicts()" data-i18n="ac.later">Später</button>
+      <button class="btn btn-save" id="ac-confirm" data-on-click="acConfirm()" data-i18n="ac.confirm">Entscheidungen übernehmen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Abwesenheit melden (absence.js) ──────────────────────────────────────
+     Statisch im Markup, damit a11y.js Rolle und Fokusfalle vergibt. Links
+     „wer, wann", rechts Notiz, Auswirkung und die bisherigen Einträge. -->
+<div id="calev-backdrop" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="calev-title" style="max-width:560px;">
+    <div class="modal-header">
+      <h2 id="calev-title"></h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeCalendarEvent()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="calev-when"></p>
+      <p class="hint" id="calev-state"></p>
+      <div class="form-group">
+        <label for="calev-task" data-i18n="calev.task">Aufgabe</label>
+        <select id="calev-task"></select>
+      </div>
+      <label id="calev-series-row" style="display:flex;align-items:center;gap:8px;"><input type="checkbox" id="calev-series" style="width:auto;"><span data-i18n="calev.series">Für die ganze Serie</span></label>
+    </div>
+    <div id="calev-msg" class="modal-msg" role="alert" hidden></div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" id="calev-unlink" data-on-click="unlinkCalendarEvent()" data-i18n="calev.unlink">Verknüpfung lösen</button>
+      <button class="btn btn-cancel" id="calev-create" data-on-click="createTaskFromEvent()" data-i18n="calev.create">Als Aufgabe übernehmen</button>
+      <div class="spacer"></div>
+      <button class="btn btn-save" data-on-click="linkCalendarEvent()" data-i18n="calev.link">Verknüpfen</button>
+    </div>
+  </div>
+</div>
+
+<div id="absence-backdrop" class="modal-backdrop hidden">
+  <div class="modal modal--wide" role="dialog" aria-modal="true">
+   <div id="abs-shell" class="mask-shell">
+
+    <aside id="abs-panel" class="mask-panel" data-i18n-al="abs.panel_region" aria-label="Mitarbeiter und Zeitraum">
+      <div class="form-group">
+        <label for="absd-role" data-i18n="abs.employee">Mitarbeiter</label>
+        <select id="absd-role" data-on-change="_absRenderSide()"></select>
+      </div>
+      <div class="form-group">
+        <label for="absd-kind" data-i18n="abs.kind">Art</label>
+        <select id="absd-kind"></select>
+      </div>
+      <div class="form-group">
+        <label for="absd-from" data-i18n="abs.from">Von</label>
+        <input id="absd-from" type="date" data-on-change="_absOnDates('from')">
+        <select id="absd-start-half" data-i18n-al="abs.part_start" aria-label="Beginn" data-on-change="_absStartHalfChanged()"></select>
+      </div>
+      <div class="form-group">
+        <label for="absd-to" data-i18n="abs.to">Bis</label>
+        <input id="absd-to" type="date" data-on-change="_absOnDates('to')">
+        <select id="absd-end-half" data-i18n-al="abs.part_end" aria-label="Ende" data-on-change="_absEndHalfChanged()"></select>
+      </div>
+    </aside>
+
+    <div id="abs-flow" class="mask-content">
+
+      <div class="modal-header">
+        <h2><span id="absd-title" data-i18n="abs.title">Abwesenheit melden</span></h2>
+        <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeAbsence()">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="absd-note" data-i18n="abs.note">Notiz (optional)</label>
+          <input id="absd-note" type="text" maxlength="500">
+        </div>
+        <div id="absd-impact" class="abs-impact" aria-live="polite"></div>
+        <div id="absd-list" class="abs-list"></div>
+      </div>
+
+      <div id="absd-msg" class="modal-msg" role="alert" hidden></div>
+      <div class="modal-footer">
+        <button class="btn btn-delete hidden" id="absd-delete" data-on-click="deleteAbsenceBoard()" data-i18n="abs.delete">Löschen</button>
+        <button class="btn btn-ghost" id="absd-new" data-on-click="_absResetForm()" data-i18n="abs.new">Neue Abwesenheit</button>
+        <div class="spacer"></div>
+        <button class="btn btn-cancel" data-on-click="closeAbsence()" data-i18n="common.cancel">Abbrechen</button>
+        <button class="btn btn-save" id="absd-save" data-on-click="saveAbsenceBoard()" data-i18n="abs.save">Abwesenheit speichern</button>
+      </div>
+
+    </div><!-- /abs-flow -->
+   </div><!-- /abs-shell -->
+  </div>
+</div>
+
+<!-- ── AI-Wochenbriefing ─────────────────────────────────────────────────── -->
+<div id="briefing-backdrop" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:760px;">
+    <div class="modal-header">
+      <h2 data-i18n="briefing.title"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>KI-Wochenbriefing</h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeBriefing()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label data-i18n="time.employee">Mitarbeiter</label>
+          <select id="briefing-employee"></select>
+        </div>
+      </div>
+      <div id="briefing-stamp" class="briefing-stamp"></div>
+      <div id="briefing-status" class="hint" role="status" style="margin-bottom:8px;"></div>
+      <textarea id="briefing-text" readonly style="width:100%;min-height:52vh;font-family:ui-monospace,monospace;font-size:12.5px;line-height:1.5;"></textarea>
+    </div>
+    <div class="modal-footer">
+      <div class="spacer"></div>
+      <button class="btn btn-cancel" id="briefing-regen" data-on-click="createBriefing()" data-i18n="briefing.regen"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>Neu erzeugen</button>
+      <button class="btn btn-save" data-on-click="copyBriefing(this)" data-i18n="briefing.copy"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Kopieren</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Hilfe & Legende ───────────────────────────────────────────────────── -->
+<div id="help-backdrop" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="help-title" style="max-width:680px;">
+    <div class="modal-header">
+      <h2 id="help-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg><span data-i18n="help.title">Tastenkürzel &amp; Legende</span></h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeHelp()">✕</button>
+    </div>
+    <div class="modal-body help-body">
+      <p class="help-links"><span data-i18n="help.links">Mehr Hilfe:</span>
+        <button type="button" class="help-link" data-on-click="closeHelp(); toggleHelpBot(true)" data-i18n="help.btn_ask">Hilfe-Assistent</button>
+        <a class="help-link" href="/help/" target="_blank" rel="noopener" data-on-click="openDocsTab('help'); return false;" data-i18n="help.btn_full">Handbuch ↗</a>
+        <a class="help-link" href="/guide/" target="_blank" rel="noopener" data-on-click="openDocsTab('guide'); return false;" data-i18n="help.btn_guide">So funktioniert’s ↗</a>
+      </p>
+      <h3 data-i18n="help.shortcuts">Tastenkürzel</h3>
+      <table class="help-table">
+        <tr><td><code>Esc</code></td><td data-i18n="help.sc_esc">Dialog schließen</td></tr>
+        <tr><td><code data-i18n="help.sc_save_key">Strg/Cmd + Enter</code></td><td data-i18n="help.sc_save">Aufgabe im Dialog speichern</td></tr>
+        <tr><td><code data-i18n="help.sc_cmdk_key">Strg/Cmd + K</code></td><td data-i18n="help.sc_cmdk">Befehlspalette: Ansicht, Funktion oder Aufgabe suchen</td></tr>
+        <tr><td><span data-i18n="help.sc_enter_key">Enter im Nächster-Schritt-Feld der Kachel</span></td><td><span data-i18n="help.sc_enter">Speichern</span> · <code>Esc</code> = <span data-i18n="help.sc_esc_discard">verwerfen</span></td></tr>
+        <tr><td data-i18n="help.sc_dblclick_key">Doppelklick auf Spalten-Ziehkante</td><td data-i18n="help.sc_dblclick">Spaltenbreite zurücksetzen</td></tr>
+        <tr><td><span data-i18n="help.sc_group_all_key">Umschalt + Klick auf eine Gruppenleiste</span></td><td data-i18n="help.sc_group_all">Alle Gruppen auf- bzw. zuklappen</td></tr>
+        <tr><td><span data-i18n="help.sc_group_move_key">Alt + ←/→ auf einer Gruppenleiste</span></td><td data-i18n="help.sc_group_move">Gruppe verschieben</td></tr>
+        <tr><td><code>F1</code></td><td data-i18n="help.sc_f1">Hilfe zur aktuellen Ansicht bzw. zum Dialog öffnen</td></tr>
+        <tr><td><span data-i18n="help.sc_q_key">? (außerhalb von Eingabefeldern)</span></td><td data-i18n="help.sc_q">Hilfe-Assistent öffnen bzw. schließen</td></tr>
+      </table>
+      <h3 data-i18n="help.card_markers">Kachel-Kennzeichen</h3>
+      <table class="help-table">
+        <tr><td><span class="help-swatch" style="background:linear-gradient(to bottom,rgba(209,52,56,.35),transparent)"></span> <span data-i18n="help.red_gradient">roter Verlauf</span></td><td><svg class="help-ico" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><path d="M5 2h14M5 22h14"/><path d="M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22"/><path d="M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2"/></svg><span data-i18n="help.waiting_customer">Wartet auf Rückmeldung</span></td></tr>
+        <tr><td><span class="help-swatch" style="background:linear-gradient(to bottom,rgba(0,120,212,.35),transparent)"></span> <span data-i18n="help.blue_gradient">blauer Verlauf</span></td><td><svg class="help-ico" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><path d="M12 17v5"/><path d="M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.7l-1.8-.9A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg><span data-i18n="help.manual_planning">Manuell planen — Auto-Verteilung fand keine freie Kapazität (Top- und Zweit-Treffer voll)</span></td></tr>
+        <tr><td><svg class="help-ico" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M9 15h6M12 12v6"/></svg><span data-i18n="cr.label">Nachtrag</span></td><td data-i18n="cr.legend">Nicht im ursprünglichen Projektumfang enthalten</td></tr>
+        <tr><td><svg class="help-ico" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span data-i18n="help.badge">Kennzeichen</span></td><td data-i18n="help.followup">Wiedervorlage (orange = fällig)</td></tr>
+        <tr><td><span class="help-ico-text">≈</span><span data-i18n="help.badge">Kennzeichen</span></td><td data-i18n="help.estimate">Geschätzter Aufwand in Stunden (8 h = 1 Personentag)</td></tr>
+        <tr><td><svg class="help-ico" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg><span data-i18n="help.source_closed_key">Quellsystem geschlossen</span></td><td data-i18n="help.source_closed">Ticket wurde im ERP/CRM geschlossen</td></tr>
+        <tr><td data-i18n="help.new_key">NEU</td><td data-i18n="help.new">In den letzten 24 h erstellt</td></tr>
+      </table>
+      <h3 data-i18n="help.workload_colors">Auslastungssicht — Farblogik</h3>
+      <table class="help-table">
+        <tr><td><span class="help-swatch help-swatch-bar"></span> <span data-i18n="help.wl_bar">Zahl + Füllung</span></td><td data-i18n="help.wl_bar_desc">Die Zelle füllt sich von unten bis zur Auslastung der Woche (geplante Stunden zur Netto-Kapazität; volle Zelle = 100 %)</td></tr>
+        <tr><td><span class="help-swatch help-swatch-scale"></span> <span data-i18n="help.wl_scale">gelb → grün → orange</span></td><td data-i18n="help.wl_scale_desc">gelb bis ~50 % = wenig Last · grün ~50–80 % = gut · orange ab ~80 % = knapp</td></tr>
+        <tr><td><span class="help-swatch help-swatch-over"></span> <span data-i18n="help.wl_over">rot</span></td><td data-i18n="help.wl_over_desc">über 100 % — überbucht (volle Zelle, rot)</td></tr>
+        <tr><td><span class="help-swatch" style="background:var(--gl-risk-bg)"></span> <span data-i18n="help.wl_cover">rot ohne Füllung</span></td><td data-i18n="help.wl_cover_desc">Woche verplant, aber niemand da (Abwesenheit)</td></tr>
+      </table>
+      <p class="hint" id="help-version" style="margin-top:14px;"></p>
+    </div>
+  </div>
+</div>
+
+<!-- ── Über diese App ────────────────────────────────────────────────────── -->
+<div id="info-backdrop" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:520px;">
+    <div class="modal-header">
+      <h2 data-i18n="info.title"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Über diese App</h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeInfo()">✕</button>
+    </div>
+    <div class="modal-body info-body">
+      <p class="info-app-name">Plan and Dispatch AI <span id="info-version"></span></p>
+      <p data-i18n="info.description">Vibe-Coding-Applikation für schnelles Projektmanagement:
+         KI-gestütztes Aufgaben-Board mit Verteilung, Auslastungssicht,
+         Projektplan und Zeiterfassung — angebunden an ERP und CRM.</p>
+      <table class="help-table info-table">
+        <tr><td data-i18n="info.website">Webseite</td><td><a href="https://dispatcher-ai.de" target="_blank" rel="noopener">dispatcher-ai.de</a></td></tr>
+        <tr><td data-i18n="info.creator">Ersteller</td><td>René Münz &amp; Claude (Anthropic)</td></tr>
+        <tr><td data-i18n="info.impressum">Impressum</td><td><a href="#" data-on-click="openLegal('impressum');return false;" data-i18n="info.impressum_link">Impressum anzeigen</a></td></tr>
+        <tr><td data-i18n="info.license">Lizenz</td><td><a href="#" data-on-click="openLegal('license');return false;">AGPL-3.0-or-later</a></td></tr>
+        <tr><td data-i18n="info.terms">Lizenzhinweise</td><td><a href="#" data-on-click="openLegal('terms');return false;" data-i18n="info.terms_link">Hinweise anzeigen</a></td></tr>
+        <tr><td data-i18n="info.source">Quellcode</td><td><a id="info-source" href="https://github.com/MetroMcD/Plan-and-Dispatch-AI" target="_blank" rel="noopener" data-i18n="info.source_link">Quellcode anzeigen</a></td></tr>
+        <tr><td data-i18n="info.thirdparty">Fremde Bestandteile</td><td><a href="#" data-on-click="openLegal('thirdparty');return false;" data-i18n="info.thirdparty_link">Liste anzeigen</a></td></tr>
+      </table>
+      <div class="info-donate">
+        <a class="kofi-btn" href="https://ko-fi.com/Y5H223RQF2" target="_blank" rel="noopener">
+          <svg class="kofi-cup" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v2M14 2v2M6 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/></svg>
+          <span data-i18n="info.support">Support me on Ko-fi</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Auslastungssicht ──────────────────────────────────────────────────── -->
+<!-- ── Meine Aufgaben (static/mytasks.js) ─────────────────────────────────
+     Bänder: links die Leiste (Woche bzw. Kunde), rechts ein Raster, das nach
+     Fensterbreite umbricht. Inhalt rendert mytasks.js in #mt-body. -->
+<div id="mytasks-view" class="hidden">
+  <div class="mt-header">
+    <div class="mt-head-main">
+      <div class="mt-head-line">
+        <h2 data-i18n="mt.title">Meine Aufgaben</h2>
+        <select id="mt-person" class="mt-person" data-on-change="mtSetPerson(this.value)" data-i18n-al="mt.person_al" aria-label="Mitarbeiter"></select>
+      </div>
+      <div id="mt-summary" class="mt-summary" aria-live="polite"></div>
+    </div>
+    <div class="mt-controls">
+      <div id="mt-mode" class="mt-seg" role="group" data-i18n-al="mt.mode_al" aria-label="Anordnung">
+        <button type="button" data-mode="week" data-on-click="mtSetMode('week')" data-i18n="mt.mode_week">Woche</button>
+        <button type="button" data-mode="customer" data-on-click="mtSetMode('customer')" data-i18n="mt.mode_customer">Kunde</button>
+        <button type="button" data-mode="calendar" data-on-click="mtSetMode('calendar')" data-i18n="mt.mode_calendar">Kalender</button>
+      </div>
+      <label class="mt-toggle"><input type="checkbox" id="mt-show-done" data-on-change="mtToggle('myTasksShowDone', this.checked)"> <span data-i18n="mt.show_done">Erledigte</span></label>
+      <label class="mt-toggle"><input type="checkbox" id="mt-show-parked" data-on-change="mtToggle('myTasksShowParked', this.checked)"> <span data-i18n="mt.show_parked">Zurückgestellte</span></label>
+      <button type="button" class="mt-abs-btn" data-on-click="openAbsenceForRole(_mtSettings().role)" data-i18n-tt="mt.absence_tt" data-tooltip="Abwesenheit für diese Person melden"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M16 11h6"/></svg><span data-i18n="mt.absence">Abwesenheit</span></button>
+    </div>
+    <button class="pv-back-btn" data-on-click="switchView('board')" title="Zurück zum Board" data-i18n-title="workload.back" data-i18n-al="workload.back" aria-label="Zurück zum Board">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      <span data-i18n="common.board">Board</span>
+    </button>
+  </div>
+  <div id="mt-body" class="mt-body"></div>
+</div>
+
+<div id="workload-view" class="hidden">
+  <div class="wl-header">
+    <div>
+      <h2 data-i18n="workload.title">Auslastung</h2>
+      <div id="wl-subtitle" class="wl-subtitle"></div>
+    </div>
+    <div class="wl-legend">
+      <span><i class="wl-lg"></i><span data-i18n="workload.lg_bar">Füllung = Auslastung: wenig · gut · knapp</span></span>
+      <span><i class="wl-lg over"></i><span data-i18n="workload.lg_over">überbucht (&gt; 100 %)</span></span>
+      <span class="wl-info" tabindex="0" role="img" data-i18n-tt="workload.hint" data-tooltip="" aria-label="Info"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5v.01"/></svg></span>
+    </div>
+    <button class="pv-back-btn" data-on-click="switchView('board')" title="Zurück zum Board" data-i18n-title="workload.back" data-i18n-al="workload.back" aria-label="Zurück zum Board">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      <span data-i18n="common.board">Board</span>
+    </button>
+  </div>
+  <div id="wl-body" class="bv-body">
+    <div class="bv-main">
+      <div class="wl-table-wrap">
+        <table id="wl-table" class="wl-table"></table>
+      </div>
+    </div>
+    <aside id="wl-panel" class="bv-panel hidden" aria-labelledby="wl-panel-h">
+      <div class="bv-panel-head">
+        <h3 id="wl-panel-h" tabindex="-1"></h3>
+        <button type="button" class="bv-close" data-on-click="_wlClosePanel()" aria-label="Schließen" data-i18n-al="bv.panel_close">×</button>
+      </div>
+      <div id="wl-panel-meta" class="bv-panel-meta"></div>
+      <div id="wl-panel-body"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- ── Project View ──────────────────────────────────────────────────────── -->
+<div id="project-view" class="hidden">
+  <div class="pv-controls">
+    <span class="pv-field">
+      <label for="pv-customer-input" data-i18n="modal.customer">Kunde</label>
+      <span class="customer-suggest-wrap">
+        <input id="pv-customer-input" type="search" autocomplete="off" data-i18n-ph="header.customer_ph" placeholder="Kunde suchen…">
+        <div id="pv-customer-suggest" class="customer-suggest hidden"></div>
+      </span>
+    </span>
+    <span class="pv-field">
+      <label for="pv-project-sel" data-i18n="modal.project">Projekt</label>
+      <select id="pv-project-sel" data-on-change="_pvProjectChanged(this)" disabled>
+        <option value="" data-i18n="pv.choose_project">— Projekt wählen —</option>
+      </select>
+    </span>
+    <div class="pv-controls-sep pv-plan-only"></div>
+    <select id="pv-zoom" class="pv-plan-only" data-on-change="pvSetZoom(this)">
+      <option value="week" data-i18n="pv.week">Woche</option>
+      <option value="month" data-i18n="pv.month">Monat</option>
+      <option value="quarter" data-i18n="pv.quarter">Quartal</option>
+    </select>
+    <button class="pv-mini-btn pv-plan-only" data-on-click="pvScrollToday()" data-i18n-title="pv.today_title" title="Zur aktuellen Woche springen" data-i18n="pv.today">Heute</button>
+    <button class="pv-mini-btn pv-plan-only" id="btn-pv-history" data-on-click="pvToggleHistory(this)" data-i18n-title="pv.history_title" title="Ganze Historie statt Heute-Fokus" data-i18n="pv.history">Historie</button>
+    <div class="spacer"></div>
+    <span id="pv-change-hint" class="pv-plan-only" style="font-size:12px;color:var(--muted);"></span>
+    <button class="btn btn-cancel pv-plan-only" id="btn-pv-export" data-on-click="exportProjectPlan()" disabled data-i18n="pv.export"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Excel-Export</button>
+    <button class="btn btn-save pv-plan-only" id="btn-pv-save" data-on-click="saveProjectPlan()" disabled data-i18n="common.save">Speichern</button>
+    <span class="pv-field pv-times-only">
+      <label for="si-from" data-i18n="si.from">Von</label>
+      <input type="date" id="si-from" data-on-change="_siLoad()">
+    </span>
+    <span class="pv-field pv-times-only">
+      <label for="si-to" data-i18n="si.to">Bis</label>
+      <input type="date" id="si-to" data-on-change="_siLoad()">
+    </span>
+    <button class="btn btn-cancel pv-times-only" id="btn-si-export" data-on-click="exportSollIst()" disabled data-i18n="pv.export"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Excel-Export</button>
+    <div class="pv-controls-sep"></div>
+    <button class="pv-back-btn" data-on-click="switchView('board')" title="Zurück zum Board" data-i18n-title="workload.back" data-i18n-al="workload.back" aria-label="Zurück zum Board">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      <span data-i18n="common.board">Board</span>
+    </button>
+  </div>
+  <div class="pv-tabs" role="tablist" data-i18n-al="pp.tabs" aria-label="Projektseite">
+    <button type="button" class="pv-tab" role="tab" data-tab="overview" data-on-click="pvSetTab('overview')" data-i18n="pp.tab_overview">Überblick</button>
+    <button type="button" class="pv-tab" role="tab" data-tab="plan" data-on-click="pvSetTab('plan')" data-i18n="pp.tab_plan">Plan</button>
+    <button type="button" class="pv-tab" role="tab" data-tab="tasks" data-on-click="pvSetTab('tasks')" data-i18n="pp.tab_tasks">Aufgaben</button>
+    <button type="button" class="pv-tab" role="tab" data-tab="times" data-on-click="pvSetTab('times')" data-i18n="pp.tab_times">Zeiten</button>
+    <button type="button" class="pv-tab" role="tab" data-tab="settings" data-on-click="pvSetTab('settings')" data-i18n="pp.tab_settings">Einstellungen</button>
+  </div>
+  <div id="pv-pane-overview" class="pv-pane" role="tabpanel" data-help="view.project.page"></div>
+  <div id="pv-pane-plan" class="pv-pane" role="tabpanel">
+    <div id="pv-summary" class="pv-summary hidden"></div>
+    <div id="pv-timeline" class="pv-timeline">
+      <p class="pv-empty" data-i18n="pv.empty">Wähle einen Kunden und ein Projekt, um den Zeitplan zu laden.</p>
+    </div>
+  </div>
+  <div id="pv-pane-tasks" class="pv-pane" role="tabpanel"></div>
+  <div id="pv-pane-times" class="pv-pane" role="tabpanel" data-help="view.sollist">
+    <div id="si-body" class="si-body">
+      <p class="pv-empty" data-i18n="si.empty">Wähle einen Kunden und ein Projekt für den Soll/Ist-Vergleich.</p>
+    </div>
+  </div>
+  <div id="pv-pane-settings" class="pv-pane" role="tabpanel"></div>
+</div>
+<div id="pv-tooltip"></div>
+
+<!-- ── Portfolio (Birdview) — versehentlich in v2.193 entfernt, wiederhergestellt ── -->
+<div id="birdview-view" class="hidden">
+  <div class="bv-header">
+    <button class="pv-back-btn" data-on-click="switchView('board')" title="Zurück zum Board" data-i18n-title="workload.back" data-i18n-al="workload.back" aria-label="Zurück zum Board">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      <span data-i18n="common.board">Board</span>
+    </button>
+    <div class="bv-title">
+      <h2 data-i18n="bv.title">Birdview — Gesamtüberblick</h2>
+      <div id="bv-subtitle" class="bv-subtitle" aria-live="polite"></div>
+    </div>
+    <div class="bv-actions">
+      <button type="button" class="bv-btn" data-on-click="_bvLoad()"><span data-i18n="bv.refresh">Aktualisieren</span></button>
+      <button type="button" class="bv-btn" data-on-click="_bvExport()"><span data-i18n="bv.export">Excel</span></button>
+    </div>
+  </div>
+  <div class="bv-filters" role="group" aria-labelledby="bv-filter-h">
+    <span id="bv-filter-h" class="bv-visually-hidden" data-i18n="bv.filter_group">Filter</span>
+    <label class="bv-field"><span data-i18n="bv.filter_team">Team</span>
+      <select id="bv-team" data-on-change="_bvLoad()"></select></label>
+    <label class="bv-field"><span data-i18n="bv.filter_location">Standort</span>
+      <select id="bv-loc" data-on-change="_bvLoad()"></select></label>
+    <label class="bv-field"><span data-i18n="bv.filter_person">Mitarbeiter</span>
+      <select id="bv-person" data-on-change="_bvLoad()"></select></label>
+    <button type="button" id="bv-reset" class="bv-linkbtn hidden" data-on-click="_bvResetFilters()" data-i18n="bv.filter_reset">Filter zurücksetzen</button>
+  </div>
+  <div id="bv-kpis" class="bv-kpis"></div>
+  <div id="bv-body" class="bv-body">
+    <div class="bv-main">
+      <section class="bv-section" aria-labelledby="bv-crit-h">
+        <h3 id="bv-crit-h" data-i18n="bv.critical_title">Kritische Themen</h3>
+        <div id="bv-critical"></div>
+      </section>
+      <section class="bv-section" aria-labelledby="bv-proj-h">
+        <div class="bv-sechead">
+          <h3 id="bv-proj-h" data-i18n="bv.projects_title">Projekte</h3>
+          <span id="bv-shown" class="bv-sub"></span>
+        </div>
+        <div id="bv-projects"></div>
+      </section>
+    </div>
+    <aside id="bv-panel" class="bv-panel hidden" aria-labelledby="bv-panel-h">
+      <div class="bv-panel-head">
+        <h3 id="bv-panel-h" tabindex="-1"></h3>
+        <button type="button" class="bv-close" data-on-click="_bvClosePanel()" aria-label="Schließen" data-i18n-al="bv.panel_close">×</button>
+      </div>
+      <div id="bv-panel-meta" class="bv-panel-meta"></div>
+      <div id="bv-panel-body"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- ── Import Modal ─────────────────────────────────────────────────────── -->
+<input type="file" id="csv-file-input" accept=".csv,.txt,.xlsx" style="display:none">
+<div id="import-backdrop" class="modal-backdrop hidden">
+  <div class="modal" style="max-width:900px;">
+    <div class="modal-header">
+      <h2 data-i18n="import.title"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Datenimport (Excel / CSV)</h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeImport()">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <!-- Schritt 1: Spalten-Zuordnung -->
+      <div id="import-map-step">
+        <div class="imp-options">
+          <label><input type="checkbox" id="imp-has-header" checked> <span data-i18n="import.has_header">Erste Zeile enthält Überschriften</span></label>
+          <span id="imp-file-info" class="imp-file-info"></span>
+        </div>
+        <div id="import-mapping" class="import-mapping"></div>
+        <div class="import-summary" data-i18n="import.preview_first">Vorschau der ersten Zeilen:</div>
+        <div class="import-table-wrap">
+          <table class="import-table" id="import-raw-table"></table>
+        </div>
+      </div>
+      <!-- Schritt 2: validierte Vorschau -->
+      <div id="import-prev-step" class="hidden">
+        <div id="import-summary" class="import-summary"></div>
+        <div class="import-table-wrap">
+          <table class="import-table" id="import-table"></table>
+        </div>
+      </div>
+      <!-- Schritt 3: Kundenauflösung -->
+      <div id="import-resolve-step" class="hidden">
+        <div id="import-resolve-summary" class="import-summary"></div>
+        <div class="import-table-wrap">
+          <table class="import-table" id="import-resolve-table"></table>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel hidden" id="btn-imp-back" data-on-click="impBack()" data-i18n="import.back">&larr; Zurück</button>
+      <span class="field-hint" data-i18n="import.footer_hint">Alle Aufgaben werden in den Eingang importiert &middot; fehlerhafte Zeilen werden übersprungen</span>
+      <div class="spacer"></div>
+      <button class="btn btn-cancel" data-on-click="closeImport()" data-i18n="common.cancel">Abbrechen</button>
+      <button class="btn btn-save" id="btn-imp-next" data-on-click="impPreview()" data-i18n="import.next">Weiter zur Vorschau</button>
+      <button class="btn btn-save hidden" id="btn-imp-resolve" data-on-click="impResolveCustomers()" data-i18n="import.to_resolve">Weiter zur Kundenprüfung</button>
+      <button class="btn btn-save hidden" id="btn-do-import" data-on-click="impFinishResolveAndImport()" data-i18n="imp.resolve_import_btn">Kunden zuordnen &amp; importieren</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Auftrag einlesen (orders.js) ─────────────────────────────────────── -->
+<div id="orders-backdrop" class="modal-backdrop hidden">
+  <div class="modal modal--orders">
+    <div class="modal-header">
+      <h2 data-i18n="ord.title">Auftrag einlesen</h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeOrderImport()">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+      <div id="ord-target" class="ord-target">
+        <div class="form-group">
+          <label for="ord-customer" data-i18n="ord.customer">Kunde</label>
+          <div class="customer-suggest-wrap"><input id="ord-customer" type="text" autocomplete="off">
+            <div id="ord-customer-box" class="customer-suggest hidden"></div></div>
+        </div>
+        <div class="form-group">
+          <label for="ord-project" data-i18n="ord.project">Projekt</label>
+          <div class="customer-suggest-wrap"><input id="ord-project" type="text" maxlength="200" autocomplete="off" data-i18n-ph="ord.project_ph" placeholder="vorhandenes oder neues Projekt">
+            <div id="ord-project-box" class="customer-suggest hidden"></div></div>
+        </div>
+        <span id="ord-target-hint" class="field-hint" aria-live="polite"></span>
+      </div>
+      <div id="ord-step1">
+        <label id="ord-drop" class="ord-drop">
+          <input id="ord-input" type="file" multiple accept=".eml,.msg,.pdf,.docx,.xlsx,.txt,.html,.htm" class="visually-hidden">
+          <b data-i18n="ord.drop">E-Mails und Angebot hierher ziehen oder auswählen</b>
+          <span class="field-hint" data-i18n="ord.drop_hint">.eml, .msg, PDF, Word, Excel, Text · höchstens 20 MB je Datei, 60 MB zusammen</span>
+        </label>
+        <ul id="ord-files" class="ord-files"></ul>
+        <div class="form-group">
+          <label for="ord-text" data-i18n="ord.text">Oder Text einfügen</label>
+          <textarea id="ord-text" rows="3" data-i18n-ph="ord.text_ph" placeholder="E-Mail-Verlauf hier einfügen"></textarea>
+        </div>
+        <p id="ord-ai" class="field-hint"></p>
+      </div>
+      <div id="ord-step2" class="hidden">
+        <div class="ord-wait" role="status"><span class="spinner"></span><div><b id="ord-progress"></b>
+          <p class="field-hint" data-i18n="ord.wait_hint">Das Fenster darf zu. Die Glocke meldet, wenn die Vorschau fertig ist.</p></div></div>
+      </div>
+      <div id="ord-step3" class="hidden">
+        <div id="ord-compare"></div>
+        <div id="ord-errors"></div>
+        <div id="ord-rows" class="import-table-wrap ord-rows"></div>
+        <div id="ord-budget" class="ord-budget"></div>
+      </div>
+      <div id="ord-step4" class="hidden"><div id="ord-result"></div></div>
+    </div>
+    <div id="ord-msg" class="modal-msg error hidden" role="alert"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="ord-discard" data-on-click="orderDiscard()" data-i18n="ord.discard">Verwerfen</button>
+      <button class="btn btn-cancel" id="ord-back" data-on-click="orderBack()" data-i18n="import.back">&larr; Zurück</button>
+      <div class="spacer"></div>
+      <button class="btn btn-cancel" id="ord-close" data-on-click="closeOrderImport()" data-i18n="common.cancel">Abbrechen</button>
+      <button class="btn btn-ghost" id="ord-store" data-on-click="orderConfirm(true)" data-i18n="ord.store">Nur Dateien ablegen</button>
+      <button class="btn btn-save" id="ord-analyze" data-on-click="orderAnalyze()" data-i18n="ord.analyze">Auswerten</button>
+      <button class="btn btn-save" id="ord-confirm" data-on-click="orderConfirm()"></button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Stammdaten Modal (seit v2.151: EIN Dialog für alle vier Bereiche) ────
+     Muster „Farbfläche + Inhalt" (DESIGN.md), feste Größe (.modal--stam) —
+     Kunden/Aufgabentypen/Beteiligte/Projekte teilen sich Hülle, Breite UND
+     Höhe, damit ein Reiterwechsel die Maske nie mehr springen lässt (vorher:
+     Kunden lebten in einem eigenen, 1040 px breiten Dialog, die übrigen drei
+     Reiter in diesem hier mit wechselnder Breite 680/840 px und formlos
+     mitwachsender Höhe). #stam-panel-body (links, grau) und #stam-body
+     (rechts) werden von static/stammdaten.js je Reiter neu befüllt —
+     `_renderStamTab()` ist die einzige Stelle, die beide Seiten synchron hält.
+     Reitert ein Bereich nichts Sinnvolles für die linke Übersicht aus
+     (Aufgabentypen/Beteiligte: nur ein Feld je Datensatz), bleibt die Fläche
+     bewusst leer, statt eine Übersicht ohne Aussagewert zu erzwingen. -->
+<div id="stammdaten-backdrop" class="modal-backdrop hidden">
+  <div class="modal modal--stam" role="dialog" aria-modal="true">
+   <div id="stam-shell" class="mask-shell">
+
+    <aside id="stam-panel" class="mask-panel" data-i18n-al="stam.panel_region" aria-label="Übersicht">
+      <div id="stam-panel-body"></div>
+    </aside>
+
+    <div id="stam-flow" class="mask-content">
+
+      <div class="modal-header">
+        <h2 data-i18n="stam.title"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>Stammdaten</h2>
+        <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeStammdaten()">✕</button>
+      </div>
+      <div class="stam-tabs">
+        <button class="stam-tab" data-tab="customers" data-on-click="switchStamTab('customers')"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg><span data-i18n="stam.customers">Kunden</span></button>
+        <button class="stam-tab" data-tab="task-types" data-on-click="switchStamTab('task-types')"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42Z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg><span data-i18n="stam.task_types">Aufgabentypen</span></button>
+        <button class="stam-tab" data-tab="participants" data-on-click="switchStamTab('participants')"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span data-i18n="stam.participants">Beteiligte</span></button>
+        <button class="stam-tab" data-tab="projects"   data-on-click="switchStamTab('projects')"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></svg><span data-i18n="stam.projects">Projekte</span></button>
+      </div>
+      <div class="modal-body" id="stam-body"></div>
+      <div id="stam-msg" class="modal-msg" role="alert" hidden></div>
+      <div class="modal-footer">
+        <span id="stam-hint" class="field-hint"></span>
+        <div class="spacer"></div>
+        <button class="btn btn-cancel" data-on-click="closeStammdaten()" data-i18n="common.close">Schließen</button>
+        <button class="btn btn-save" id="stam-save-btn" data-on-click="saveStammdaten()" data-i18n="common.save">Speichern</button>
+      </div>
+
+    </div><!-- /stam-flow -->
+   </div><!-- /stam-shell -->
+  </div>
+</div>
+
+<!-- ── Go-Live festlegen (golive.js) ─────────────────────────────────────────
+     Nach dem Stammdaten-Dialog im Markup, damit er darüber liegt. Termine ändern →
+     Vorschau, welche Meilenstein-/Aufgabenfristen mitziehen → Übernehmen. -->
+<!-- Projekt abschließen: offene Aufgaben entscheiden (projects_master.js _pmClose*, Issue #16) -->
+<div id="pmclose-backdrop" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pmclose-title">
+    <div class="modal-header">
+      <h2 id="pmclose-title"><span data-i18n="pm.close_title">Projekt abschließen</span> <span id="pmclose-who" class="ac-who"></span></h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="_pmCloseCancel()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="field-hint" id="pmclose-intro"></p>
+      <ul id="pmclose-list" class="pmclose-list"></ul>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" data-on-click="_pmCloseCancel()" data-i18n="common.cancel">Abbrechen</button>
+      <div class="spacer"></div>
+      <button class="btn btn-ghost" data-on-click="_pmCloseConfirm('defer')" data-i18n="pm.close_defer">Offene zurückstellen</button>
+      <button class="btn btn-save" data-on-click="_pmCloseConfirm('done')" data-i18n="pm.close_done">Offene auf Erledigt setzen</button>
+    </div>
+  </div>
+</div>
+
+<div id="golive-backdrop" class="modal-backdrop hidden">
+  <div class="modal modal--wide" role="dialog" aria-modal="true">
+   <div id="gl-shell" class="mask-shell">
+
+    <!-- Fläche: wann (Termine), wie steht es (Lage, Basisplan), was passiert mit (Optionen) -->
+    <aside id="gl-panel" class="mask-panel" data-i18n-al="golive.panel_region" aria-label="Termine und Optionen">
+      <div class="form-group">
+        <label for="gl-wish" data-i18n="golive.wish">Wunschtermin (Auftraggeber)</label>
+        <input id="gl-wish" type="date" data-on-change="_glDatesChanged()">
+      </div>
+      <div class="form-group">
+        <label for="gl-live" data-i18n="golive.planned">Zieltermin geplant (verbindlich)</label>
+        <input id="gl-live" type="date" data-on-change="_glDatesChanged()">
+      </div>
+      <div id="gl-summary" class="gl-summary"></div>
+      <div id="gl-options" class="gl-options"></div>
+    </aside>
+
+    <div id="gl-flow" class="mask-content">
+      <div class="modal-header">
+        <h2><span data-i18n="golive.title">Zieltermin festlegen</span> <span id="gl-who" class="ac-who"></span></h2>
+        <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeGoLive()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="field-hint gl-hint" data-i18n="golive.hint">Meilensteine mit „Wochen vor Zieltermin" bekommen ihren Termin aus dem geplanten Zieltermin (sonst aus dem Wunschtermin). Aufgaben ohne eigene Frist übernehmen den Termin ihres Meilensteins. Von Hand gesetzte Termine bleiben stehen, solange du sie hier nicht anhakst.</p>
+        <div id="gl-msg" class="modal-msg" role="alert" hidden></div>
+        <div id="gl-preview"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost hidden" id="gl-rebaseline" data-on-click="glRebaseline()" data-i18n="golive.rebaseline">Basisplan neu setzen</button>
+        <div class="spacer"></div>
+        <button class="btn btn-cancel" data-on-click="closeGoLive()" data-i18n="common.cancel">Abbrechen</button>
+        <button class="btn btn-save" id="gl-confirm" data-on-click="glConfirm()" data-i18n="golive.apply">Übernehmen</button>
+      </div>
+    </div><!-- /gl-flow -->
+   </div><!-- /gl-shell -->
+  </div>
+</div>
+
+<!-- ── Nachfolger neu planen (deps.js): Vorschau der Kettenwirkung, dann Übernehmen ── -->
+<div id="depcascade-backdrop" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dc-title" style="max-width:680px;">
+    <div class="modal-header">
+      <h2><span id="dc-title" data-i18n="deps.cascade_title">Nachfolger neu planen</span> <span id="dc-who" class="ac-who"></span></h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeDepCascade()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="dc-intro" class="field-hint"></p>
+      <div id="dc-msg" class="modal-msg" role="alert" hidden></div>
+      <ul id="dc-rows" class="dc-rows"></ul>
+      <p id="dc-hidden" class="field-hint"></p>
+    </div>
+    <div class="modal-footer">
+      <div class="spacer"></div>
+      <button class="btn btn-cancel" data-on-click="closeDepCascade()" data-i18n="deps.cascade_skip">Nicht verschieben</button>
+      <button class="btn btn-save" id="dc-confirm" data-on-click="dcConfirm()" data-i18n="golive.apply">Übernehmen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Budget prüfen und klären (reviews.js): links die Fälle, rechts der gewählte Fall ── -->
+<div id="review-backdrop" class="modal-backdrop hidden">
+  <div class="modal modal--wide modal--review" id="review-modal" role="dialog" aria-modal="true" aria-labelledby="review-title">
+   <div class="mask-shell">
+    <aside class="mask-panel" id="review-panel">
+      <nav class="mask-nav" id="review-nav" aria-labelledby="review-title"></nav>
+    </aside>
+    <div class="mask-content">
+      <div class="modal-header">
+        <h2 id="review-title" data-i18n="review.dialog_title">Budget prüfen und klären</h2>
+        <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeReviews()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="review-body"></div>
+        <div id="review-msg" class="modal-msg" role="alert" hidden></div>
+      </div>
+      <div class="modal-footer" id="review-foot"></div>
+    </div>
+   </div>
+  </div>
+</div>
+<!-- ── Aufgabenhistorie: Untermaske des Aufgabendialogs (modal.js openTaskHistory) ── -->
+<div id="task-history-backdrop" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:760px;">
+    <div class="modal-header">
+      <h2><span data-i18n="br.history">Aufgabenhistorie</span> — <span id="task-history-title"></span></h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeTaskHistory()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group" style="max-width:240px;">
+        <label for="task-history-filter" data-i18n="br.hist_filter">Anzeigen</label>
+        <select id="task-history-filter" data-on-change="_renderTaskHistory()">
+          <option value="" data-i18n="br.hist_all">Alles</option>
+          <option value="budget" data-i18n="br.hist_budget">Budget</option>
+        </select>
+      </div>
+      <div id="task-history-list"></div>
+    </div>
+    <div class="modal-footer">
+      <div class="spacer"></div>
+      <button class="btn btn-cancel" data-on-click="closeTaskHistory()" data-i18n="common.close">Schließen</button>
+    </div>
+  </div>
+</div>
+<div id="budget-notice-backdrop" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:720px;">
+    <div class="modal-header">
+      <h2 data-i18n="bell.budget_title">Budget überschritten</h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeBudgetNotice()">✕</button>
+    </div>
+    <div class="modal-body" id="budget-notice-body"></div>
+    <div class="modal-footer">
+      <div class="spacer"></div>
+      <button class="btn btn-cancel" data-on-click="closeBudgetNotice()" data-i18n="common.close">Schließen</button>
+      <button id="budget-notice-open" class="btn" data-on-click="budgetNoticeOpenTask()" data-i18n="bell.budget_open_task">Aufgabe öffnen</button>
+    </div>
+  </div>
+</div>
+
+<div id="skillreq-backdrop" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:620px;">
+    <div class="modal-header">
+      <h2 data-i18n="bell.skillreq_title">Änderungsantrag Fähigkeiten</h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeSkillReq()">✕</button>
+    </div>
+    <div class="modal-body" id="skillreq-body"></div>
+    <div class="modal-footer">
+      <button id="skillreq-reject" class="btn btn-cancel" data-on-click="decideSkillReq('reject')" data-i18n="bell.skillreq_reject">Ablehnen</button>
+      <div class="spacer"></div>
+      <button class="btn btn-cancel" data-on-click="closeSkillReq()" data-i18n="common.close">Schließen</button>
+      <button id="skillreq-open" class="btn btn-cancel" data-on-click="skillReqOpenEmployee()" data-i18n="bell.skillreq_open_emp">Mitarbeiter öffnen</button>
+      <button id="skillreq-done" class="btn btn-cancel" data-on-click="decideSkillReq('done')" data-i18n="bell.skillreq_done">Als erledigt markieren</button>
+      <button id="skillreq-apply" class="btn btn-save" data-on-click="decideSkillReq('apply')" data-i18n="bell.skillreq_apply">Bestätigen &amp; übernehmen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── E-Mail-Entwurf (aus dem Aufgabendialog) ─────────────────────────────
+     Seit v2.133 auf das Standard-Muster migriert (vorher: eigene .email-box-
+     Struktur ohne .modal-header/.modal-close, s. DESIGN.md). -->
+<div id="email-overlay" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:560px;">
+    <div class="modal-header">
+      <h2 data-i18n="email.draft"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>E-Mail-Entwurf</h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeEmail()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="email-meta">
+        <div class="email-field"><span class="email-label" data-i18n="email.to">An:</span><span id="email-to"></span></div>
+        <div class="email-field"><span class="email-label" data-i18n="email.subject">Betreff:</span><span id="email-subject"></span></div>
+      </div>
+      <textarea id="email-body" data-i18n-al="email.draft" aria-label="E-Mail-Entwurf" readonly></textarea>
+    </div>
+    <div class="modal-footer">
+      <div class="spacer"></div>
+      <button class="btn btn-cancel" data-on-click="closeEmail()" data-i18n="common.close">Schließen</button>
+      <button id="btn-open-mail" class="btn btn-email" data-on-click="openMail()" data-i18n="email.open_outlook"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>E-Mail</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Kalender-Übergabe (Aufgabe → Termin im eigenen Kalenderprogramm) ──── -->
+<div id="calexp-overlay" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="calexp-title" style="max-width:560px;">
+    <div class="modal-header">
+      <h2 id="calexp-title" data-i18n="calexp.title"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>In Kalender übernehmen</h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeCalendarExport()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="hint" id="calexp-hint"></p>
+      <div id="calexp-list" class="calexp-list"></div>
+    </div>
+    <div class="modal-footer">
+      <div class="spacer"></div>
+      <button class="btn btn-cancel" data-on-click="closeCalendarExport()" data-i18n="common.close">Schließen</button>
+      <button id="btn-calexp-ics" class="btn btn-email" data-on-click="downloadCalendarIcs()" data-i18n="calexp.ics">.ics herunterladen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Sammel-E-Mail (Status-Mail an Mitarbeiter) ───────────────────────────
+     Farbfläche-loser Filter+Liste-Dialog (wie Archiv/Import), seit v2.130
+     auf das Standard-Muster migriert (vorher: eigene #bulk-email-overlay/
+     .bulk-email-box-Struktur ohne flex-wrap-Absicherung, s. DESIGN.md). -->
+<div id="bulk-email-overlay" class="modal-backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:680px;">
+    <div class="modal-header">
+      <h2 data-i18n="bulkmail.title"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Sammel-E-Mail</h2>
+      <button class="modal-close" data-i18n-al="common.close" aria-label="Schließen" data-on-click="closeBulkEmail()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="bulk-filter" data-i18n="filterdlg.status">Status</label>
+          <select id="bulk-filter" data-on-change="renderBulkSections()">
+            <option value="all" data-i18n="bulkmail.new_inprogress">Neu + In Bearbeitung</option>
+            <option value="Neu" data-i18n="bulkmail.only_new">Nur Neu</option>
+            <option value="In Bearbeitung" data-i18n="bulkmail.only_inprogress">Nur In Bearbeitung</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="bulk-customer-filter" data-i18n="modal.customer">Kunde</label>
+          <select id="bulk-customer-filter" data-on-change="renderBulkSections()">
+            <option value="" data-i18n="bulkmail.all_customers">Alle Kunden</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="bulk-team-filter" data-i18n="filterdlg.team">Team</label>
+          <select id="bulk-team-filter" data-on-change="renderBulkSections()">
+            <option value="" data-i18n="filter.teams_all">Alle Teams</option>
+          </select>
+        </div>
+      </div>
+      <div id="bulk-email-sections"></div>
+    </div>
+    <div class="modal-footer">
+      <span class="field-hint" data-i18n="bulkmail.footer_hint">Offene Aufgaben je Mitarbeiter</span>
+      <div class="spacer"></div>
+      <button class="btn btn-cancel" data-on-click="closeBulkEmail()" data-i18n="common.close">Schließen</button>
+      <button id="btn-overdue-mails" class="btn btn-email" data-on-click="triggerOverdueMails()"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Überfälligkeitsmails erstellen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Bulk Action Bar ───────────────────────────────────────────────────── -->
+<div id="bulk-bar" class="bulk-bar hidden" data-help="bulk.actions">
+  <span id="bulk-count"></span>
+  <button class="bulk-deselect-btn" data-on-click="bulkDeselect()" data-i18n-title="bulk.deselect">Auswahl aufheben</button>
+  <div class="spacer"></div>
+  <select id="bulk-status-sel">
+    <option value="Neu" data-i18n="status.Neu">Neu</option>
+    <option value="In Bearbeitung" data-i18n="status.InBearbeitung">In Bearbeitung</option>
+    <option value="Erledigt" data-i18n="status.Erledigt">Erledigt</option>
+    <option value="Zurückgestellt" data-i18n="status.Zurückgestellt">Zurückgestellt</option>
+  </select>
+  <button class="btn bulk-btn-status" data-on-click="bulkSetStatus()" data-i18n="bulk.set_status">Status setzen</button>
+  <div class="bulk-bar-sep"></div>
+  <select id="bulk-project-sel" disabled>
+    <option value="" data-i18n="bulk.project">— Projekt —</option>
+  </select>
+  <button class="btn bulk-btn-project" id="bulk-btn-project" data-on-click="bulkSetProject()" disabled data-i18n="bulk.set_project">Projekt setzen</button>
+  <div class="bulk-bar-sep"></div>
+  <button class="btn bulk-btn-dispatch" id="bulk-btn-dispatch" data-on-click="bulkDispatch()"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M21 3l-7 7"/><path d="M3 3l7 7"/><path d="M12 22v-8"/><path d="M9 17l3-3 3 3"/></svg><span data-i18n="bulk.dispatch">Auto-Verteilung</span></button>
+  <button class="btn bulk-btn-delete" data-on-click="bulkDelete()" data-i18n="bulk.delete">🗑 Löschen</button>
+</div>
+
+<script src="/static/events.js"></script>
+<script src="/static/i18n.js"></script>
+<script src="/static/activitytext.js"></script>
+<script src="/static/md.js"></script>
+<script src="/static/core.js"></script>
+<script src="/static/a11y.js"></script>
+<script src="/static/board.js"></script>
+<script src="/static/modal.js"></script>
+<script src="/static/bulk.js"></script>
+<script src="/static/stammdaten.js"></script>
+<script src="/static/import.js"></script>
+<script src="/static/project.js"></script>
+<script src="/static/workload.js"></script>
+<script src="/static/sollist.js"></script>
+<script src="/static/extras.js"></script>
+<script src="/static/time.js"></script>
+<script src="/static/projects_master.js"></script>
+<script src="/static/golive.js"></script>
+<script src="/static/deps.js"></script>
+<script src="/static/orders.js"></script>
+<script src="/static/mytasks.js"></script>
+<script src="/static/mycalendar.js"></script>
+<script src="/static/calendars.js"></script>
+<script src="/static/series.js"></script>
+<script src="/static/absence.js"></script>
+<script src="/static/absconflicts.js"></script>
+<script src="/static/aibell.js"></script>
+<script src="/static/clarify.js"></script>
+<script src="/static/reviews.js"></script>
+<script src="/static/birdview.js"></script>
+<script src="/static/cmdk.js"></script>
+<script src="/static/account.js"></script>
+<script src="/static/main.js"></script>
+<script src="/static/helpbot.js"></script>
+<!-- ── Meldungen aus Hintergrund-Schreibvorgängen (core.js showToast) ──── -->
+<div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="false"></div>
+<!-- Ansagen ohne sichtbare Meldung (a11y.js _announce) -->
+<div id="a11y-live" class="visually-hidden" role="status" aria-live="polite"></div>
+
+</body>
+</html>
